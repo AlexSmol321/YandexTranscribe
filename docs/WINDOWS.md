@@ -5,7 +5,7 @@
 
 ## Что получает пользователь
 
-`Transcribe-windows.zip` (≈ 80–120 МБ):
+`Transcribe-windows.zip` (около 100 МБ):
 
 ```
 Transcribe\
