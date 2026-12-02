@@ -717,11 +717,18 @@ input[type="file"].input::file-selector-button:hover { background: #f7f8fc; }
 .player-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(79, 70, 229, .12); }
 .player audio { width: 100%; height: 38px; display: block; }
 
-.transcript-live { line-height: 1.85; }
+.transcript-live {
+  line-height: 1.85;
+  white-space: normal;
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
 .transcript-live .paragraph { margin: 0 0 15px; }
 .transcript-live .paragraph:last-child { margin-bottom: 0; }
 .sentence {
   display: inline;
+  scroll-margin-top: 160px;
   cursor: pointer;
   border-radius: 5px;
   padding: 1px 2px;
