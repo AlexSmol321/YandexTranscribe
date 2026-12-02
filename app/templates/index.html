@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Записи · Транскрибация{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Записи</h1>
+    <p class="page-sub">Загрузите аудио или видео — получите текст, таймкоды и разбор от ИИ.</p>
+  </div>
+  {% if stats.jobs %}
+  <div class="stat-row">
+    <div class="stat"><span class="stat-value">{{ stats.jobs }}</span><span class="stat-label">записей</span></div>
+    <div class="stat"><span class="stat-value">{{ stats.minutes }}</span><span class="stat-label">минут</span></div>
+    <div class="stat"><span class="stat-value">{{ stats.done }}</span><span class="stat-label">готово</span></div>
+    <div class="stat"><span class="stat-value">{{ stats.rub|money }}</span><span class="stat-label">расходы</span></div>
+  </div>
+  {% endif %}
+</div>
+
+{% if user.role == 'admin' and not configured.yandex %}
+<div class="alert alert-warn">
+  <strong>SpeechKit не подключён.</strong> Добавьте API-ключ Yandex в <a href="/settings">настройках</a> — без него распознавание не запустится.
+</div>
+{% endif %}
+
+<section class="card upload-card">
+  <form id="upload-form" action="/jobs" method="post" enctype="multipart/form-data" data-max-mb="{{ max_mb }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Выбрать файл">
+      <input type="file" name="file" id="file-input" hidden
+             accept=".mp3,.wav,.ogg,.oga,.opus,.m4a,.aac,.flac,.mp4,.mov,.mkv,.webm,.avi,.m4v,.3gp,.wma,audio/*,video/*">
+      <div class="dropzone-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4.5 4.5M12 4 7.5 8.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="dropzone-text">
+        <strong id="drop-title">Перетащите файл сюда</strong>
+        <span id="drop-sub">или нажмите, чтобы выбрать · MP3, WAV, M4A, OGG, MP4, MOV до {{ max_mb }} МБ</span>
+      </div>
+      <button type="button" class="btn btn-secondary" id="pick-file">Выбрать файл</button>
+    </div>
+
+    <div class="upload-row">
+      <label class="field field-inline">
+        <span class="field-label">Язык записи</span>
+        <select class="input select" name="language">
+          {% for code, label in LANGUAGES %}
+          <option value="{{ code }}" {% if code == 'ru-RU' %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn-primary btn-lg" type="submit" id="upload-submit" disabled>
+        <svg viewBox="0 0 24 24" class="btn-icon" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Распознать
+      </button>
+    </div>
+
+    <div class="upload-progress" id="upload-progress" hidden>
+      <div class="progress"><div class="progress-bar" id="upload-bar"></div></div>
+      <div class="upload-progress-text"><span id="upload-status">Загрузка…</span><span id="upload-percent">0%</span></div>
+    </div>
+  </form>
+</section>
+
+<section class="card list-card">
+  <div class="card-head">
+    <h2>Последние записи</h2>
+    {% if jobs %}<span class="muted">{{ jobs|length }}</span>{% endif %}
+  </div>
+  {% if jobs %}
+  <div class="table-wrap">
+    <table class="table jobs-table">
+      <thead>
+        <tr>
+          <th>Запись</th>
+          <th>Статус</th>
+          <th>Длительность</th>
+          <th class="col-lang">Язык</th>
+          <th class="col-date">Дата</th>
+          {% if user.role == 'admin' %}<th class="col-author">Автор</th>{% endif %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td class="cell-title">
+            <a href="/jobs/{{ job.id }}">{{ job.title }}</a>
+            {% if job.filename and job.filename != job.title %}<span class="cell-sub">{{ job.filename }}</span>{% endif %}
+          </td>
+          <td><span class="status status-{{ job.status }}"><i></i>{{ status_labels.get(job.status, job.status) }}</span></td>
+          <td class="mono">{{ job.duration|duration }}</td>
+          <td class="col-lang">{{ job.language|lang }}</td>
+          <td class="muted col-date">{{ job.created_at|dt }}</td>
+          {% if user.role == 'admin' %}<td class="muted col-author">{{ job.owner or '—' }}</td>{% endif %}
+          <td class="cell-action"><a class="btn btn-ghost btn-sm" href="/jobs/{{ job.id }}">Открыть</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <h3>Пока нет записей</h3>
+    <p>Загрузите первый файл — расшифровка появится через несколько минут.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

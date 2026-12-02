@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Настройки · Транскрибация{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Настройки</h1>
+    <p class="page-sub">Ключи хранятся на сервере в зашифрованном виде и никогда не показываются полностью.</p>
+  </div>
+</div>
+
+{% if dev_mode %}
+<div class="alert alert-warn"><strong>Демо-режим.</strong> SECRET_KEY не задан — при перезапуске сессии и сохранённые ключи станут нечитаемыми. Для стенда задайте SECRET_KEY в <code>secrets/demo.env</code>.</div>
+{% endif %}
+
+<div class="settings-grid">
+  <section class="card settings-card">
+    <div class="card-head">
+      <h2>Yandex SpeechKit</h2>
+      {% if configured.yandex %}<span class="badge badge-ok">подключено</span>{% else %}<span class="badge badge-err">не настроено</span>{% endif %}
+    </div>
+    <p class="card-sub">Распознавание речи. Нужен API-ключ сервисного аккаунта с ролью <code>ai.speechkit-stt.user</code> и каталог, в котором включён SpeechKit.</p>
+    <form method="post" action="/settings/yandex" id="yandex-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field">
+        <span class="field-label">API-ключ</span>
+        <span class="input-wrap">
+          <input class="input" type="password" name="api_key" autocomplete="off"
+                 placeholder="{% if configured.yandex %}{{ settings.yandex_api_key }}{% else %}AQVN…{% endif %}">
+          <button type="button" class="input-eye" data-toggle-password aria-label="Показать ключ">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </span>
+        <span class="field-hint">{% if configured.yandex %}Ключ сохранён: {{ settings.yandex_api_key }}{% else %}Оставьте пустым, чтобы не менять сохранённый ключ.{% endif %}</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Folder ID каталога</span>
+        <input class="input" type="text" name="folder_id" value="{{ settings.yandex_folder_id }}" placeholder="b1g…" autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="field-label">Тип авторизации</span>
+        <select class="input select" name="auth">
+          <option value="api_key" {% if settings.yandex_auth != 'iam' %}selected{% endif %}>API-ключ (рекомендуется)</option>
+          <option value="iam" {% if settings.yandex_auth == 'iam' %}selected{% endif %}>IAM-токен</option>
+        </select>
+      </label>
+      {% if configured.yandex %}
+      <label class="check"><input type="checkbox" name="clear_key" value="1"> Удалить сохранённый ключ</label>
+      {% endif %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Сохранить</button>
+        <button class="btn btn-secondary" type="button" data-test="yandex" data-form="#yandex-form">Проверить ключ</button>
+        <span class="test-result" id="test-yandex" hidden></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card settings-card">
+    <div class="card-head">
+      <h2>DeepSeek</h2>
+      {% if configured.deepseek %}<span class="badge badge-ok">подключено</span>{% else %}<span class="badge badge-err">не настроено</span>{% endif %}
+    </div>
+    <p class="card-sub">ИИ-разбор расшифровок: краткое содержание, протокол встречи, задачи и ответы на вопросы. Новый API DeepSeek совместим с OpenAI.</p>
+    <form method="post" action="/settings/deepseek" id="deepseek-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field">
+        <span class="field-label">API-ключ</span>
+        <span class="input-wrap">
+          <input class="input" type="password" name="api_key" autocomplete="off"
+                 placeholder="{% if configured.deepseek %}{{ settings.deepseek_api_key }}{% else %}sk-…{% endif %}">
+          <button type="button" class="input-eye" data-toggle-password aria-label="Показать ключ">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </span>
+        <span class="field-hint">{% if configured.deepseek %}Ключ сохранён: {{ settings.deepseek_api_key }}{% else %}Ключ создаётся на platform.deepseek.com.{% endif %}</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Базовый URL</span>
+        <input class="input" type="url" name="base_url" value="{{ settings.deepseek_base_url }}" placeholder="https://api.deepseek.com" autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="field-label">Модель</span>
+        <input class="input" type="text" name="model" value="{{ settings.deepseek_model }}" list="model-presets" autocomplete="off">
+        <datalist id="model-presets">
+          {% for preset in model_presets %}<option value="{{ preset }}"></option>{% endfor %}
+        </datalist>
+        <span class="field-hint"><code>deepseek-flash</code> — быстрая V4.1 Flash, <code>deepseek-v4-pro</code> — максимум качества.</span>
+      </label>
+      <label class="check"><input type="checkbox" name="thinking" value="1" {% if settings.deepseek_thinking == '1' %}checked{% endif %}> Режим размышления (медленнее, для сложных задач)</label>
+      {% if configured.deepseek %}
+      <label class="check"><input type="checkbox" name="clear_key" value="1"> Удалить сохранённый ключ</label>
+      {% endif %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Сохранить</button>
+        <button class="btn btn-secondary" type="button" data-test="deepseek" data-form="#deepseek-form">Проверить ключ</button>
+        <span class="test-result" id="test-deepseek" hidden></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card settings-card settings-wide">
+    <div class="card-head">
+      <h2>Пользователи</h2>
+      <span class="muted">{{ users|length }}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Логин</th><th>Роль</th><th>Добавлен</th><th>Пароль</th><th></th></tr></thead>
+        <tbody>
+          {% for item in users %}
+          <tr>
+            <td class="cell-title"><strong>{{ item.login }}</strong>{% if item.id == user.id %}<span class="cell-sub">это вы</span>{% endif %}</td>
+            <td>{% if item.role == 'admin' %}<span class="badge badge-soft">админ</span>{% else %}<span class="badge">пользователь</span>{% endif %}</td>
+            <td class="muted">{{ item.created_at|dt }}</td>
+            <td>
+              <details class="row-details">
+                <summary>Сменить</summary>
+                <form method="post" action="/settings/users/{{ item.id }}/password" class="inline-form">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input class="input input-sm" type="password" name="password" minlength="6" required placeholder="Новый пароль">
+                  <button class="btn btn-secondary btn-sm" type="submit">Сохранить</button>
+                </form>
+              </details>
+            </td>
+            <td class="cell-action">
+              {% if item.id != user.id %}
+              <form method="post" action="/settings/users/{{ item.id }}/delete" data-confirm="Удалить пользователя {{ item.login }}?">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post" action="/settings/users" class="user-add">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field field-inline"><span class="field-label">Логин</span><input class="input" type="text" name="login" required minlength="3" maxlength="32" autocomplete="off" placeholder="ivan"></label>
+      <label class="field field-inline"><span class="field-label">Пароль</span><input class="input" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="мин. 6 символов"></label>
+      <label class="field field-inline"><span class="field-label">Роль</span>
+        <select class="input select" name="role"><option value="user">пользователь</option><option value="admin">админ</option></select>
+      </label>
+      <button class="btn btn-primary" type="submit">Добавить</button>
+    </form>
+  </section>
+
+  <section class="card settings-card" id="pricing">
+    <div class="card-head"><h2>Тарификация</h2><span class="badge badge-soft">учёт затрат</span></div>
+    <p class="card-sub">Оплата не подключена. Цены нужны, чтобы видеть расходы в рублях. Значения по умолчанию — официальные тарифы на декабрь 2026.</p>
+    <form method="post" action="/settings/pricing">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field">
+        <span class="field-label">SpeechKit, ₽ за 15 секунд</span>
+        <input class="input" type="number" step="0.0001" min="0" name="stt_price" value="{{ stt_price }}" required>
+        <span class="field-hint">Асинхронное распознавание v3: минимум 15 с за запрос, дальше посекундно. Ориентир — 0,1626 ₽ / 15 с ≈ 0,65 ₽ / мин.</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Курс USD → RUB</span>
+        <input class="input" type="number" step="0.0001" min="0.01" name="usd_rub" value="{{ usd_rub }}" required>
+        <span class="field-hint">Для пересчёта токенов DeepSeek. Курс ЦБ на 02.12.2026 — 83,0415 ₽.</span>
+      </label>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Сохранить тарифы</button>
+        <a class="btn btn-ghost" href="/billing">Открыть расходы</a>
+      </div>
+    </form>
+    <dl class="info-list" style="margin-top:16px">
+      <div><dt>deepseek-flash</dt><dd>$0,30 / $1,20 за 1М (вход / выход, peak)</dd></div>
+      <div><dt>deepseek-v4-pro</dt><dd>$1,32 / $3,96 за 1М (вход / выход, peak)</dd></div>
+      <div><dt>off-peak</dt><dd>вдвое дешевле, 01:00–10:00 UTC вне пиков</dd></div>
+    </dl>
+  </section>
+
+  <section class="card settings-card">
+    <div class="card-head"><h2>Система</h2></div>
+    <dl class="info-list">
+      <div><dt>Версия</dt><dd>{{ version }}</dd></div>
+      <div><dt>ffmpeg</dt><dd>{{ ffmpeg_version }}</dd></div>
+      <div><dt>Папка данных</dt><dd class="mono">{{ data_dir }}</dd></div>
+      <div><dt>База</dt><dd>{{ usage.db_size|size }}</dd></div>
+      <div><dt>Свободно на диске</dt><dd>{{ usage.disk_free|size }} из {{ usage.disk_total|size }}</dd></div>
+      <div><dt>Записей в очереди</dt><dd>{{ usage.uploads }}</dd></div>
+      <div><dt>Всего записей</dt><dd>{{ usage.jobs }}</dd></div>
+      <div><dt>ИИ-разборов</dt><dd>{{ usage.ai_runs }}</dd></div>
+    </dl>
+  </section>
+</div>
+
+<p class="settings-note">Секреты шифруются ключом, производным от <code>SECRET_KEY</code>, и не попадают в git. В интерфейсе виден только хвост ключа — четыре последних символа.</p>
+{% endblock %}

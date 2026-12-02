@@ -1,0 +1,22 @@
+{
+  "slug": "transcribe",
+  "domain": "transcribe.slscustom.ru",
+  "title": "Транскрибация — расшифровка аудио и видео с ИИ-разбором",
+  "container_port": 8000,
+  "health": "/healthz",
+  "memory": "1g",
+  "data_dir": "/data",
+  "data_uid": 10001,
+  "env": {
+    "ADMIN_LOGIN": "demo",
+    "ADMIN_PASSWORD": "demo2026",
+    "APP_TZ": "Europe/Moscow",
+    "MAX_FILE_MB": "500",
+    "MAX_DURATION_MIN": "240",
+    "DEEPSEEK_BASE_URL": "https://api.deepseek.com",
+    "DEEPSEEK_MODEL": "deepseek-flash",
+    "SITE_URL": "https://transcribe.slscustom.ru"
+  },
+  "env_file": "secrets/demo.env",
+  "note": "Демо: вход demo/demo2026. Ключи Yandex и DeepSeek вводятся в разделе «Настройки» и хранятся зашифрованными."
+}

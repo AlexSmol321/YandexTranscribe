@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+# B008: Depends/File/Body в аргументах — штатный стиль FastAPI
+# UP017: datetime.UTC — вкусовщина, оставляем timezone.utc
+ignore = ["B008", "E501", "UP017", "RUF100"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} · Транскрибация{% endblock %}
+{% block body_attrs %}data-job-id="{{ job.id }}" data-job-status="{{ job.status }}"{% endblock %}
+{% block content %}
+
+<div class="page-head page-head-tight">
+  <div>
+    <a class="back-link" href="/">← Все записи</a>
+    <h1 class="job-title">{{ job.title }}</h1>
+    <div class="chips">
+      <span class="status status-{{ job.status }}"><i></i>{{ status_labels.get(job.status, job.status) }}</span>
+      <span class="chip">{{ job.duration|duration }}</span>
+      <span class="chip">{{ job.language|lang }}</span>
+      <span class="chip">{{ job.size|size }}</span>
+      <span class="chip">{{ job.created_at|dt }}</span>
+      {% if job.status == 'done' %}<span class="chip" title="SpeechKit {{ job.stt_cost|money4 }} + DeepSeek {{ job.llm_cost|money4 }}">расходы: {{ job.cost|money4 }}</span>{% endif %}
+      {% if user.role == 'admin' %}<span class="chip">автор: {{ job.owner or '—' }}</span>{% endif %}
+    </div>
+  </div>
+  {% if job.status == 'done' %}
+  <div class="download-group">
+    <a class="btn btn-secondary btn-sm" href="/jobs/{{ job.id }}/download/txt">TXT</a>
+    <a class="btn btn-secondary btn-sm" href="/jobs/{{ job.id }}/download/srt">SRT</a>
+    <a class="btn btn-secondary btn-sm" href="/jobs/{{ job.id }}/download/json">JSON</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if job.status in ('queued', 'processing') %}
+<section class="card progress-card" id="progress-card">
+  <div class="progress-head">
+    <span class="spinner"></span>
+    <div>
+      <h2 id="progress-stage">{{ job.stage or 'В очереди' }}</h2>
+      <p class="muted">Можно закрыть страницу — распознавание продолжится на сервере.</p>
+    </div>
+    <span class="progress-value" id="progress-value">{{ job.progress }}%</span>
+  </div>
+  <div class="progress progress-lg"><div class="progress-bar" id="job-bar" style="width: {{ job.progress }}%"></div></div>
+</section>
+{% endif %}
+
+{% if job.status == 'error' %}
+<section class="card alert-card">
+  <h2>Не удалось распознать</h2>
+  <p class="alert-text">{{ job.error }}</p>
+  <a class="btn btn-primary" href="/">Загрузить другой файл</a>
+</section>
+{% endif %}
+
+{% if job.status == 'done' %}
+<div class="job-grid">
+  <section class="card transcript-card">
+    <div class="card-head">
+      <h2>Расшифровка</h2>
+      <div class="card-tools">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#transcript-text">Скопировать</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-toggle-segments>Таймкоды</button>
+      </div>
+    </div>
+    <div class="transcript" id="transcript-text">{{ job.transcript }}</div>
+    <div class="segments" id="segments" hidden>
+      {% for segment in job.segments_list %}
+      <div class="segment">
+        <span class="segment-time">{{ segment.start|duration }}</span>
+        <span class="segment-text">{{ segment.text }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="transcript-foot">
+      <span class="muted">{{ job.transcript|length }} символов · {{ job.segments_list|length }} фрагментов</span>
+    </div>
+  </section>
+
+  <aside class="ai-panel">
+    <section class="card ai-card">
+      <div class="card-head">
+        <h2>ИИ-разбор</h2>
+        <span class="model-chip" title="Модель из настроек">{{ model }}{% if thinking %} · thinking{% endif %}</span>
+      </div>
+      {% if not deepseek_ready %}
+      <div class="alert alert-warn compact">
+        DeepSeek не подключён. <a href="/settings">Добавьте ключ</a> в настройках.
+      </div>
+      {% endif %}
+      <div class="ai-actions">
+        {% for key, spec in actions.items() %}
+        <button class="btn btn-secondary btn-block ai-action" type="button" data-action="{{ key }}"
+                {% if not deepseek_ready %}disabled{% endif %}>{{ spec.label }}</button>
+        {% endfor %}
+      </div>
+      <form class="ai-custom" id="ai-custom-form">
+        <textarea class="input textarea" id="ai-prompt" rows="2" placeholder="Свой вопрос по записи, например: какие сроки назвали?" {% if not deepseek_ready %}disabled{% endif %}></textarea>
+        <button class="btn btn-primary btn-block" type="submit" id="ai-custom-submit" {% if not deepseek_ready %}disabled{% endif %}>Спросить</button>
+      </form>
+      <div class="ai-result" id="ai-result" hidden>
+        <div class="ai-result-head">
+          <span class="ai-result-label" id="ai-result-label">Ответ</span>
+          <span class="spinner" id="ai-spinner"></span>
+        </div>
+        <div class="prose md-source" id="ai-result-body" hidden></div>
+      </div>
+      <p class="ai-note">ИИ может ошибаться — проверяйте факты по расшифровке.</p>
+    </section>
+
+    <section class="card ai-history" id="ai-history">
+      <div class="card-head"><h2>История разбора</h2></div>
+      {% if ai_runs %}
+        {% for run in ai_runs %}
+        <article class="ai-run">
+          <div class="ai-run-head">
+            <span class="ai-run-label">{{ ACTION_LABELS.get(run.action, run.action) }}</span>
+            <span class="muted">{{ run.model }}{% if run.cost_rub %} · {{ run.cost_rub|money4 }}{% endif %} · {{ run.created_at|dt }}</span>
+          </div>
+          {% if run.prompt %}<p class="ai-run-prompt">«{{ run.prompt }}»</p>{% endif %}
+          <div class="prose md-source" data-md>{{ run.result }}</div>
+        </article>
+        {% endfor %}
+      {% else %}
+      <p class="muted empty-inline">Здесь появятся готовые разборы — краткое содержание, протокол, задачи.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+
+<form method="post" action="/jobs/{{ job.id }}/delete" class="danger-zone" data-confirm="Удалить запись и всю историю разбора?">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="btn btn-danger btn-sm" type="submit">Удалить запись</button>
+</form>
+{% endif %}
+{% endblock %}

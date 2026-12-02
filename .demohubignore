@@ -1,0 +1,7 @@
+tests/
+docs/
+.venv/
+data/
+secrets/
+__pycache__/
+.pytest_cache/

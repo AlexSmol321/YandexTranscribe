@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf" content="{{ csrf }}">
+  <title>{% block title %}Транскрибация{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css?v={{ version }}">
+</head>
+<body class="{% block body_class %}{% endblock %}" {% block body_attrs %}{% endblock %}>
+  {% if user %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-name">Транскрибация</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}">Записи</a>
+        {% if user.role == 'admin' %}
+        <a href="/billing" class="nav-link {% if request.url.path.startswith('/billing') %}active{% endif %}">Расходы</a>
+        <a href="/settings" class="nav-link {% if request.url.path.startswith('/settings') %}active{% endif %}">Настройки</a>
+        {% endif %}
+      </nav>
+      <div class="userbox">
+        <span class="user-avatar">{{ user.login[:1]|upper }}</span>
+        <span class="user-login">{{ user.login }}</span>
+        {% if user.role == 'admin' %}<span class="badge badge-soft">админ</span>{% endif %}
+        <form method="post" action="/logout" class="logout-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Выйти</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="container {% block container_class %}{% endblock %}">
+    {% if message %}
+    <div class="flash flash-{{ message_kind }}" role="status">
+      <span>{{ message }}</span>
+      <button type="button" class="flash-close" aria-label="Закрыть">&times;</button>
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if user %}
+  <footer class="footer">
+    <span>Транскрибация · Yandex SpeechKit + DeepSeek</span>
+    <span class="footer-dim">v{{ version }}</span>
+  </footer>
+  {% endif %}
+
+  <script src="/static/app.js?v={{ version }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

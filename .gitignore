@@ -1,0 +1,14 @@
+# данные и секреты
+data/
+secrets/*
+!secrets/.gitkeep
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# служебное
+.DS_Store
+*.log

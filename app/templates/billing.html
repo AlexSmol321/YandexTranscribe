@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Расходы · Транскрибация{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Расходы</h1>
+    <p class="page-sub">Учёт затрат на распознавание и ИИ. Оплата не подключена — сервис только считает.</p>
+  </div>
+  <a class="btn btn-secondary btn-sm" href="/settings#pricing">Тарифы</a>
+</div>
+
+<div class="money-grid">
+  <div class="money-card">
+    <span class="money-label">Всего за всё время</span>
+    <span class="money-value">{{ ((total.stt or 0) + (total.llm or 0))|money }}</span>
+    <span class="money-sub">{{ total.jobs or 0 }} записей · {{ (total.seconds or 0)|duration }} аудио</span>
+  </div>
+  <div class="money-card">
+    <span class="money-label">С начала месяца ({{ month_label }})</span>
+    <span class="money-value">{{ ((month.stt or 0) + (month.llm or 0))|money }}</span>
+    <span class="money-sub">{{ month.jobs or 0 }} записей</span>
+  </div>
+  <div class="money-card money-card-split">
+    <span class="money-label">Из чего сложилось</span>
+    <div class="money-row"><span>Yandex SpeechKit</span><strong>{{ (total.stt or 0)|money }}</strong></div>
+    <div class="money-row"><span>DeepSeek</span><strong>{{ (total.llm or 0)|money }}</strong></div>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>По записям</h2>
+    <span class="muted">последние 200</span>
+  </div>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Дата</th>
+          <th>Запись</th>
+          <th>Аудио</th>
+          <th>Тариф. секунд</th>
+          <th>SpeechKit</th>
+          <th>DeepSeek</th>
+          <th>Итого</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="muted mono">{{ row.created_at|dt }}</td>
+          <td class="cell-title"><a href="/jobs/{{ row.id }}">{{ row.title }}</a></td>
+          <td class="mono">{{ row.duration|duration }}</td>
+          <td class="mono">{{ row.stt_billed or 0 }} с</td>
+          <td class="mono">{{ (row.stt_cost or 0)|money4 }}</td>
+          <td class="mono">{{ (row.llm_cost or 0)|money4 }}</td>
+          <td class="mono"><strong>{{ ((row.stt_cost or 0) + (row.llm_cost or 0))|money4 }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Пока нет записей — расходы появятся после первой расшифровки.</p>
+  {% endif %}
+</section>
+
+<div class="billing-grid">
+  <section class="card">
+    <div class="card-head"><h2>ИИ по действиям</h2></div>
+    {% if by_action %}
+    <table class="table">
+      <thead><tr><th>Действие</th><th>Запросов</th><th>Токены</th><th>Стоимость</th></tr></thead>
+      <tbody>
+        {% for row in by_action %}
+        <tr>
+          <td>{{ action_labels.get(row.action, row.action) }}</td>
+          <td class="mono">{{ row.n }}</td>
+          <td class="mono">{{ row.prompt_tokens + row.completion_tokens }}</td>
+          <td class="mono">{{ (row.rub or 0)|money4 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">ИИ-разборов ещё не было.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Как считаем</h2></div>
+    <dl class="info-list">
+      <div><dt>SpeechKit</dt><dd>{{ stt_price }} ₽ / 15 с</dd></div>
+      <div><dt>В пересчёте</dt><dd>{{ ((stt_price|float) * 4)|money }} / мин</dd></div>
+      <div><dt>Курс USD</dt><dd>{{ usd_rub }} ₽</dd></div>
+      <div><dt>Тарификация</dt><dd>минимум 15 с, дальше посекундно</dd></div>
+      <div><dt>DeepSeek</dt><dd>токены, peak / off-peak</dd></div>
+    </dl>
+    <p class="settings-note">Цены Yandex и курс меняются в <a href="/settings#pricing">настройках</a>. Цены DeepSeek — из официального прайса.</p>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Цены DeepSeek</h2><span class="muted">USD за 1 млн токенов</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Модель</th><th>Вход (кэш)</th><th>Вход</th><th>Выход</th></tr></thead>
+      <tbody>
+        {% for model, rates in deepseek_pricing.items() %}
+        <tr>
+          <td><code>{{ model }}</code></td>
+          <td class="mono">{{ rates.hit[1] }} <span class="muted">/ {{ rates.hit[0] }}</span></td>
+          <td class="mono">{{ rates.miss[1] }} <span class="muted">/ {{ rates.miss[0] }}</span></td>
+          <td class="mono">{{ rates.out[1] }} <span class="muted">/ {{ rates.out[0] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:12.5px;margin-top:10px">Первое значение — peak (01:00–04:00 и 06:00–10:00 UTC по будням), серым — off-peak (вдвое дешевле). Праздники КНР не учитываются.</p>
+</section>
+{% endblock %}
