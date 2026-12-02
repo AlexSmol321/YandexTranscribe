@@ -156,6 +156,7 @@ async def session_and_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
@@ -747,6 +748,11 @@ def delete_user(request: Request, user_id: int, csrf: str = Form("")):
             return flash("/settings", "Нельзя удалить последнего администратора", "err")
     execute("DELETE FROM users WHERE id = ?", (user_id,))
     return flash("/settings", f"Пользователь {target['login']} удалён")
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots():
+    return "User-agent: *\nDisallow: /\n"
 
 
 @app.get("/healthz")
