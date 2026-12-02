@@ -23,7 +23,7 @@ DEEPSEEK_PRICING: dict[str, dict[str, tuple[float, float]]] = {
     },
 }
 
-DEFAULT_STT_PER_15S = 0.1626   # ₽ за 15 секунд синхронного распознавания, с НДС
+DEFAULT_STT_PER_15S = 0.1515   # ₽ за 15 секунд асинхронного распознавания v3, с НДС
 DEFAULT_USD_RUB = 83.0415      # курс ЦБ на 2026-12-02, меняется в настройках
 DEFAULT_MODEL = "deepseek-flash"
 

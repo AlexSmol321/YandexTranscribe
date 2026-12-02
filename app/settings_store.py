@@ -21,7 +21,7 @@ DEFAULTS: dict[str, str] = {
     "deepseek_base_url": Config.DEEPSEEK_BASE_URL,
     "deepseek_model": Config.DEEPSEEK_MODEL,
     "deepseek_thinking": "0",
-    "pricing_stt_per_15s": "0.1626",
+    "pricing_stt_per_15s": "0.1515",
     "pricing_usd_rub": "83.0415",
 }
 
@@ -113,9 +113,9 @@ def deepseek_credentials() -> tuple[str, str, str, bool]:
 def pricing() -> tuple[float, float]:
     """(₽ за 15 секунд распознавания, курс USD→RUB)."""
     try:
-        stt = float(get_setting("pricing_stt_per_15s") or "0.1626")
+        stt = float(get_setting("pricing_stt_per_15s") or "0.1515")
     except ValueError:
-        stt = 0.1626
+        stt = 0.1515
     try:
         rate = float(get_setting("pricing_usd_rub") or "83.0415")
     except ValueError:
