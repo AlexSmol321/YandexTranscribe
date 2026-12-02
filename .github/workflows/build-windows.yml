@@ -68,6 +68,9 @@ jobs:
           Stop-Process -Id $proc.Id -Force
           Start-Sleep -Seconds 1
 
+          # данные smoke-теста (база, SECRET_KEY, журналы) в дистрибутив не кладём
+          Remove-Item -Recurse -Force dist\Transcribe\data -ErrorAction SilentlyContinue
+
           Compress-Archive -Path dist\Transcribe -DestinationPath dist\Transcribe-windows.zip -CompressionLevel Optimal
           Get-Item dist\Transcribe-windows.zip | Select-Object Name, Length
 

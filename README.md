@@ -32,6 +32,16 @@ DeepSeek — в краткое содержание, протокол встре
 
 Настройки с ключами: ![Настройки](docs/screens/settings.png)
 
+## Windows-версия
+
+Портативный дистрибутив для ноутбука лежит на демо-сайте: **[/download](https://transcribe.slscustom.ru/download)**
+(технический адрес — `https://transcribe.178-72-151-232.sslip.io/download`).
+ZIP с `Transcribe.exe`, Python и ffmpeg: распаковать, запустить, браузер откроется
+на `http://127.0.0.1:8765`. Подробности — [docs/WINDOWS.md](docs/WINDOWS.md).
+
+Сборка — GitHub Actions на Windows: `gh workflow run build-windows.yml`, артефакт
+`Transcribe-windows`, затем загрузка ZIP в «Настройки → Windows-дистрибутив».
+
 ## Как устроено
 
 ```

@@ -100,3 +100,25 @@ def test_download_page_and_missing_file(client):
     assert "для Windows" in page.text
     assert "Как запустить" in page.text
     assert client.get("/download/windows").status_code == 404
+
+
+def test_dist_upload_and_download(client):
+    login(client)
+    page = client.get("/settings")
+    token = csrf_from(page.text)
+    payload = b"PK\x05\x06" + b"\x00" * 18
+    response = client.post(
+        "/settings/dist",
+        data={"csrf": token},
+        files={"file": ("Transcribe-windows.zip", payload, "application/zip")},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert "Дистрибутив загружен" in unquote(response.headers["location"])
+
+    page = client.get("/download")
+    assert "Скачать ZIP" in page.text
+    download = client.get("/download/windows")
+    assert download.status_code == 200
+    assert download.headers["content-type"] == "application/zip"
+    assert download.content == payload
