@@ -92,3 +92,11 @@ def test_logout(client):
     response = client.post("/logout", data={"csrf": token}, follow_redirects=False)
     assert response.status_code == 303
     assert client.get("/", follow_redirects=False).status_code == 303
+
+
+def test_download_page_and_missing_file(client):
+    page = client.get("/download")
+    assert page.status_code == 200
+    assert "для Windows" in page.text
+    assert "Как запустить" in page.text
+    assert client.get("/download/windows").status_code == 404

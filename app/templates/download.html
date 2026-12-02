@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Скачать для Windows · Транскрибация{% endblock %}
+{% block body_class %}download-page{% endblock %}
+{% block content %}
+<div class="download-wrap">
+  <div class="download-card">
+    <div class="download-hero">
+      <span class="brand-mark brand-mark-lg">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </span>
+      <div>
+        <h1>Транскрибация для Windows</h1>
+        <p class="page-sub">Локальная версия: сервис работает на вашем ноутбуке, интерфейс открывается в браузере.</p>
+      </div>
+    </div>
+
+    {% if dist %}
+    <div class="download-cta">
+      <a class="btn btn-primary btn-lg" href="/download/windows">
+        <svg viewBox="0 0 24 24" class="btn-icon" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Скачать ZIP · {{ dist.size|size }}
+      </a>
+      <span class="download-version">версия {{ dist.version }}{% if dist.uploaded_at %} · {{ dist.uploaded_at|dt }}{% endif %}</span>
+    </div>
+    {% if dist.sha256 %}<p class="sha">SHA-256: {{ dist.sha256 }}</p>{% endif %}
+    {% else %}
+    <div class="alert alert-warn">Дистрибутив ещё собирается. Загляните позже или напишите нам.</div>
+    {% endif %}
+
+    <div class="download-grid">
+      <div>
+        <h2 class="download-h2">Как запустить</h2>
+        <ol class="steps">
+          <li><span class="step-n">1</span><span>Скачайте и распакуйте ZIP в любую папку, например <code>C:\Transcribe</code>.</span></li>
+          <li><span class="step-n">2</span><span>Запустите <code>Transcribe.exe</code> — Python и ffmpeg уже внутри.</span></li>
+          <li><span class="step-n">3</span><span>Браузер откроется сам на <code>http://127.0.0.1:8765</code>. Вход: <code>demo</code> / <code>demo2026</code>.</span></li>
+          <li><span class="step-n">4</span><span>В «Настройках» вставьте ключи Yandex SpeechKit и DeepSeek.</span></li>
+        </ol>
+      </div>
+      <div class="download-note">
+        <h2 class="download-h2">Что важно знать</h2>
+        <ul class="download-list">
+          <li>Windows 10/11 x64, 4 ГБ ОЗУ, ~1 ГБ на диске.</li>
+          <li>Файл без цифровой подписи: SmartScreen → «Подробнее» → «Выполнить всё равно».</li>
+          <li>Распознавание и ИИ работают через интернет (Yandex и DeepSeek).</li>
+          <li>Ключи, база и записи лежат в папке <code>data</code> рядом с exe.</li>
+          <li>Остановка сервиса — Ctrl+C в чёрном окне.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="download-foot">
+      <a href="/login">Войти в облачное демо</a>
+      <span class="footer-dim">v{{ version }}</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

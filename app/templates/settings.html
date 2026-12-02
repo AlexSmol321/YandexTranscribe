@@ -146,6 +146,34 @@
     </form>
   </section>
 
+  <section class="card settings-card settings-wide" id="windows">
+    <div class="card-head">
+      <h2>Windows-дистрибутив</h2>
+      {% if dist %}<span class="badge badge-ok">загружен</span>{% else %}<span class="badge badge-err">нет файла</span>{% endif %}
+    </div>
+    <p class="card-sub">Портативная сборка для ноутбука: ZIP с <code>Transcribe.exe</code>, Python и ffmpeg. После изменений кода загрузите новый архив — он отдаётся на странице <a href="/download">/download</a>.</p>
+    {% if dist %}
+    <dl class="info-list">
+      <div><dt>Версия</dt><dd>{{ dist.version }}</dd></div>
+      <div><dt>Размер</dt><dd>{{ dist.size|size }}</dd></div>
+      <div><dt>Загружен</dt><dd>{{ dist.uploaded_at|dt }}</dd></div>
+      <div><dt>SHA-256</dt><dd class="mono sha-inline">{{ dist.sha256 }}</dd></div>
+    </dl>
+    <div class="form-actions" style="margin-top:14px">
+      <a class="btn btn-secondary" href="/download/windows">Скачать ZIP</a>
+      <a class="btn btn-ghost" href="/download" target="_blank" rel="noopener">Страница скачивания</a>
+    </div>
+    {% endif %}
+    <form method="post" action="/settings/dist" enctype="multipart/form-data" style="margin-top:16px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field">
+        <span class="field-label">Новый архив (ZIP, до {{ max_dist_mb }} МБ)</span>
+        <input class="input" type="file" name="file" accept=".zip,application/zip" required>
+      </label>
+      <button class="btn btn-primary" type="submit">Загрузить дистрибутив</button>
+    </form>
+  </section>
+
   <section class="card settings-card" id="pricing">
     <div class="card-head"><h2>Тарификация</h2><span class="badge badge-soft">учёт затрат</span></div>
     <p class="card-sub">Оплата не подключена. Цены нужны, чтобы видеть расходы в рублях. Значения по умолчанию — официальные тарифы на декабрь 2026.</p>

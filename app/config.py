@@ -42,6 +42,7 @@ class Config:
 
     # --- приём файлов ---
     MAX_FILE_MB = _int("MAX_FILE_MB", 500)
+    MAX_DIST_MB = _int("MAX_DIST_MB", 400)
     MAX_DURATION_MIN = _int("MAX_DURATION_MIN", 240)
     ALLOWED_EXT = {
         ".mp3", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".flac",

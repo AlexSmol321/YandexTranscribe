@@ -1,6 +1,7 @@
 """Веб-сервис транскрибации: маршруты, вход, настройки, выдача результатов."""
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import logging
@@ -9,13 +10,13 @@ import re
 import shutil
 import subprocess
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -40,7 +41,14 @@ logging.basicConfig(
 )
 log = logging.getLogger("transcribe")
 
-TZ = ZoneInfo(Config.APP_TZ)
+try:
+    TZ = ZoneInfo(Config.APP_TZ)
+except Exception:  # на Windows без tzdata — фиксированное московское время
+    TZ = timezone(timedelta(hours=3))
+
+DIST_DIR = Config.DATA_DIR / "dist"
+DIST_FILE = DIST_DIR / "Transcribe-windows.zip"
+DIST_META = DIST_DIR / "dist.json"
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
@@ -81,6 +89,23 @@ def fmt_size(size: int | None) -> str:
             return f"{value:.0f} {unit}" if unit == "Б" else f"{value:.1f} {unit}"
         value /= 1024
     return f"{value:.1f} ГБ"
+
+
+def dist_info() -> dict | None:
+    if not DIST_FILE.exists():
+        return None
+    meta: dict = {}
+    if DIST_META.exists():
+        try:
+            meta = json.loads(DIST_META.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            meta = {}
+    return {
+        "size": DIST_FILE.stat().st_size,
+        "version": meta.get("version") or Config.VERSION,
+        "sha256": meta.get("sha256") or "",
+        "uploaded_at": meta.get("uploaded_at") or "",
+    }
 
 
 templates.env.filters["dt"] = fmt_dt
@@ -262,6 +287,28 @@ def logout(request: Request, csrf: str = Form("")):
     response = RedirectResponse("/login", status_code=303)
     response.delete_cookie("yt_session", path="/")
     return response
+
+
+# ------------------------------------------------------------------ дистрибутив
+
+@app.get("/download", response_class=HTMLResponse)
+def download_page(request: Request):
+    return templates.TemplateResponse(
+        request, "download.html",
+        ctx(request, dist=dist_info(), max_dist_mb=Config.MAX_DIST_MB),
+    )
+
+
+@app.get("/download/windows")
+def download_windows():
+    info = dist_info()
+    if not info:
+        raise HTTPException(status_code=404, detail="Дистрибутив ещё не собран")
+    return FileResponse(
+        DIST_FILE, media_type="application/zip",
+        filename="Transcribe-windows.zip",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 # ------------------------------------------------------------------ записи
@@ -569,6 +616,8 @@ def settings_page(request: Request):
             usd_rub=get_setting("pricing_usd_rub"),
             deepseek_pricing=pricing.DEEPSEEK_PRICING,
             data_dir=str(Config.DATA_DIR),
+            dist=dist_info(),
+            max_dist_mb=Config.MAX_DIST_MB,
             dev_mode=Config.DEV_MODE,
         ),
     )
@@ -644,6 +693,47 @@ def save_pricing(
     set_setting("pricing_stt_per_15s", f"{stt_value:g}")
     set_setting("pricing_usd_rub", f"{usd_value:g}")
     return flash("/settings", "Тарифы сохранены")
+
+
+@app.post("/settings/dist")
+async def upload_dist(request: Request, csrf: str = Form(""), file: UploadFile = File(...)):
+    require_admin(request)
+    check_csrf(request, csrf)
+    if not (file.filename or "").lower().endswith(".zip"):
+        await file.close()
+        return flash("/settings", "Нужен ZIP-архив дистрибутива", "err")
+
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = DIST_DIR / "upload.part"
+    hasher = hashlib.sha256()
+    size = 0
+    limit = Config.MAX_DIST_MB * 1024 * 1024
+    try:
+        with tmp.open("wb") as handle:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > limit:
+                    raise ValueError(f"Архив больше {Config.MAX_DIST_MB} МБ")
+                hasher.update(chunk)
+                handle.write(chunk)
+        if size == 0:
+            raise ValueError("Архив пустой")
+        os.replace(tmp, DIST_FILE)
+        DIST_META.write_text(json.dumps({
+            "version": Config.VERSION,
+            "size": size,
+            "sha256": hasher.hexdigest(),
+            "uploaded_at": utcnow(),
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+    except ValueError as exc:
+        tmp.unlink(missing_ok=True)
+        return flash("/settings", str(exc), "err")
+    finally:
+        await file.close()
+    return flash("/settings", f"Дистрибутив загружен: {size / 1048576:.1f} МБ")
 
 
 class YandexTestRequest(BaseModel):
