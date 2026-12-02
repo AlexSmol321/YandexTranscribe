@@ -146,6 +146,7 @@
     </form>
   </section>
 
+  {% if not local_mode %}
   <section class="card settings-card settings-wide" id="windows">
     <div class="card-head">
       <h2>Windows-дистрибутив</h2>
@@ -173,6 +174,8 @@
       <button class="btn btn-primary" type="submit">Загрузить дистрибутив</button>
     </form>
   </section>
+
+  {% endif %}
 
   <section class="card settings-card" id="pricing">
     <div class="card-head"><h2>Тарификация</h2><span class="badge badge-soft">учёт затрат</span></div>

@@ -3,8 +3,10 @@
 Веб-сервис расшифровки аудио и видео: Yandex SpeechKit превращает запись в текст,
 DeepSeek — в краткое содержание, протокол встречи, список задач и ответы на вопросы.
 
-Демо на общем стенде: **https://transcribe.slscustom.ru** (A-запись на `178.72.151.232`).
-Технический адрес до DNS: `https://transcribe.178-72-151-232.sslip.io`.
+Демо на общем стенде: **https://transcribe.slscustom.ru** (A-запись на `178.72.151.232`,
+сертификат Let's Encrypt). Технический адрес: `https://transcribe.178-72-151-232.sslip.io`.
+
+Скачать Windows-версию: **https://transcribe.slscustom.ru/download**.
 
 Вход: `demo` / `demo2026`. Ключ Yandex SpeechKit уже сохранён на стенде; ключ DeepSeek
 вставляется в «Настройки → DeepSeek» — после этого включаются кнопки ИИ-разбора.

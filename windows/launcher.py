@@ -97,6 +97,7 @@ def main() -> int:
     os.environ.setdefault("ADMIN_PASSWORD", "demo2026")
     os.environ.setdefault("APP_TZ", "Europe/Moscow")
     os.environ.setdefault("PYTHONUTF8", "1")
+    os.environ["TRANSCRIBE_LOCAL"] = "1"
 
     ffmpeg = root / "ffmpeg.exe"
     ffprobe = root / "ffprobe.exe"

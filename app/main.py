@@ -139,6 +139,7 @@ def ctx(request: Request, **extra) -> dict:
         "configured": configured(),
         "status_labels": STATUS_LABELS,
         "version": Config.VERSION,
+        "local_mode": os.environ.get("TRANSCRIBE_LOCAL") == "1",
         "message": request.query_params.get("m") or "",
         "message_kind": request.query_params.get("t") or "ok",
     }
@@ -725,6 +726,7 @@ async def upload_dist(request: Request, csrf: str = Form(""), file: UploadFile =
         os.replace(tmp, DIST_FILE)
         DIST_META.write_text(json.dumps({
             "version": Config.VERSION,
+        "local_mode": os.environ.get("TRANSCRIBE_LOCAL") == "1",
             "size": size,
             "sha256": hasher.hexdigest(),
             "uploaded_at": utcnow(),
