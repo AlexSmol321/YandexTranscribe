@@ -12,3 +12,6 @@ __pycache__/
 # служебное
 .DS_Store
 *.log
+
+# локальный конфиг docker buildx
+.docker/
