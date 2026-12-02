@@ -353,15 +353,69 @@
     });
   }
 
-  const segmentsBtn = $("[data-toggle-segments]");
-  if (segmentsBtn) {
-    segmentsBtn.addEventListener("click", () => {
-      const segments = $("#segments");
-      const text = $("#transcript-text");
-      const show = segments.hidden;
-      segments.hidden = !show;
-      text.hidden = show;
-      segmentsBtn.textContent = show ? "Текст" : "Таймкоды";
+  const audioPlayer = $("#job-audio");
+  const transcriptBox = $("#transcript-text");
+  const sentences = transcriptBox ? $$(".sentence", transcriptBox) : [];
+  if (audioPlayer && sentences.length) {
+    let activeSentence = null;
+
+    sentences.forEach((sentence) => {
+      sentence.tabIndex = 0;
+      sentence.setAttribute("role", "button");
+      const seek = () => {
+        const start = parseFloat(sentence.dataset.start || "0");
+        if (!Number.isFinite(start)) return;
+        if (!audioPlayer.paused && Math.abs(audioPlayer.currentTime - start) < 1.5) {
+          audioPlayer.pause();
+          return;
+        }
+        audioPlayer.currentTime = start;
+        audioPlayer.play().catch(() => {});
+      };
+      sentence.addEventListener("click", seek);
+      sentence.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          seek();
+        }
+      });
+    });
+
+    const highlight = () => {
+      const moment = audioPlayer.currentTime;
+      let current = null;
+      for (const sentence of sentences) {
+        const start = parseFloat(sentence.dataset.start || "0");
+        const end = parseFloat(sentence.dataset.end || "0");
+        if (moment >= start && moment < end) {
+          current = sentence;
+          break;
+        }
+      }
+      if (current === activeSentence) return;
+      if (activeSentence) activeSentence.classList.remove("active");
+      activeSentence = current;
+      if (activeSentence) {
+        activeSentence.classList.add("active");
+        if (!audioPlayer.paused) {
+          activeSentence.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      }
+    };
+
+    audioPlayer.addEventListener("timeupdate", highlight);
+    audioPlayer.addEventListener("seeked", highlight);
+    audioPlayer.addEventListener("ended", () => {
+      if (activeSentence) activeSentence.classList.remove("active");
+      activeSentence = null;
+    });
+  }
+
+  const timeBtn = $("[data-toggle-time]");
+  if (timeBtn && transcriptBox) {
+    timeBtn.addEventListener("click", () => {
+      const shown = transcriptBox.classList.toggle("show-time");
+      timeBtn.textContent = shown ? "Скрыть время" : "Время";
     });
   }
 

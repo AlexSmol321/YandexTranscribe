@@ -27,10 +27,12 @@ def test_healthz(client):
     assert response.json()["status"] == "ok"
 
 
-def test_redirects_to_login(client):
+def test_anonymous_root_shows_login(client):
     response = client.get("/", follow_redirects=False)
-    assert response.status_code == 303
-    assert response.headers["location"].startswith("/login")
+    assert response.status_code == 200
+    assert 'name="login"' in response.text
+    assert 'property="og:title"' in response.text
+    assert "/static/og.png" in response.text
 
 
 def test_wrong_password(client):
@@ -91,7 +93,9 @@ def test_logout(client):
     token = csrf_from(page.text)
     response = client.post("/logout", data={"csrf": token}, follow_redirects=False)
     assert response.status_code == 303
-    assert client.get("/", follow_redirects=False).status_code == 303
+    after = client.get("/", follow_redirects=False)
+    assert after.status_code == 200
+    assert 'name="login"' in after.text
 
 
 def test_download_page_and_missing_file(client):
@@ -122,3 +126,41 @@ def test_dist_upload_and_download(client):
     assert download.status_code == 200
     assert download.headers["content-type"] == "application/zip"
     assert download.content == payload
+
+
+def test_og_image_and_robots(client):
+    page = client.get("/")
+    assert 'property="og:image"' in page.text
+    assert "/static/og.png" in page.text
+    image = client.get("/static/og.png")
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert len(image.content) > 10_000
+    robots = client.get("/robots.txt").text
+    assert "TelegramBot" in robots
+
+
+def test_audio_stream(client):
+    login(client)
+    import uuid
+
+    from app.config import Config
+    from app.db import execute, utcnow
+
+    job_id = uuid.uuid4().hex[:20]
+    execute(
+        "INSERT INTO jobs (id, user_id, title, filename, language, created_at, updated_at) "
+        "VALUES (?, 1, 'audio', 'a.m4a', 'ru-RU', ?, ?)",
+        (job_id, utcnow(), utcnow()),
+    )
+    path = Config.AUDIO_DIR / f"{job_id}.m4a"
+    try:
+        assert client.get(f"/jobs/{job_id}/audio").status_code == 404
+        path.write_bytes(b"\x00\x00\x00\x18ftypM4A" + b"0" * 64)
+        response = client.get(f"/jobs/{job_id}/audio", headers={"Range": "bytes=0-3"})
+        assert response.status_code == 206
+        assert response.headers["content-type"] == "audio/mp4"
+        assert len(response.content) == 4
+    finally:
+        execute("DELETE FROM jobs WHERE id = ?", (job_id,))
+        path.unlink(missing_ok=True)

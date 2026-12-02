@@ -79,3 +79,17 @@ def test_tidy_and_paragraphs():
     paragraphs = format_paragraphs(long_text, limit=200)
     assert "\n\n" in paragraphs
     assert all(len(p) <= 260 for p in paragraphs.split("\n\n"))
+
+
+def test_group_segments_into_paragraphs():
+    from app.main import group_segments
+
+    segments = [
+        {"start": 0, "end": 1, "text": "а" * 400},
+        {"start": 1, "end": 2, "text": "б" * 400},
+        {"start": 2, "end": 3, "text": "в" * 50},
+    ]
+    paragraphs = group_segments(segments)
+    assert len(paragraphs) == 2
+    assert len(paragraphs[0]) == 2
+    assert len(paragraphs[1]) == 1

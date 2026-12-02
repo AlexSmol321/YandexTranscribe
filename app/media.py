@@ -137,6 +137,20 @@ def plan_chunks(
     return chunks
 
 
+def make_playback(src: Path, dst: Path) -> None:
+    """Компактная копия записи для плеера в браузере (AAC, 48 кбит/с, моно)."""
+    proc = _run(
+        [FFMPEG, "-y", "-nostdin", "-v", "error", "-i", str(src),
+         "-map", "0:a:0", "-vn", "-sn", "-dn",
+         "-ac", "1", "-ar", "24000", "-c:a", "aac", "-b:a", "48k",
+         "-movflags", "+faststart", str(dst)],
+        timeout=1800,
+    )
+    if proc.returncode != 0 or not dst.exists() or dst.stat().st_size < 1024:
+        raise MediaError("не удалось подготовить аудио для прослушивания: "
+                         + (proc.stderr.strip()[:200] or "пустой файл"))
+
+
 def make_test_audio(dst: Path) -> None:
     """Короткий сигнал для проверки ключа SpeechKit (не зависит от внешних файлов)."""
     proc = _run(

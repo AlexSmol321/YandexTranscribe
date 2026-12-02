@@ -55,20 +55,31 @@
       <h2>Расшифровка</h2>
       <div class="card-tools">
         <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#transcript-text">Скопировать</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-toggle-segments>Таймкоды</button>
+        {% if job.audio %}<button class="btn btn-ghost btn-sm" type="button" data-toggle-time>Время</button>{% endif %}
       </div>
     </div>
-    <div class="transcript" id="transcript-text">{{ job.transcript }}</div>
-    <div class="segments" id="segments" hidden>
-      {% for segment in job.segments_list %}
-      <div class="segment">
-        <span class="segment-time">{{ segment.start|duration }}</span>
-        <span class="segment-text">{{ segment.text }}</span>
+
+    {% if job.audio %}
+    <div class="player">
+      <div class="player-head">
+        <span class="player-label"><span class="player-dot"></span>Прослушать запись</span>
+        <span class="muted">Кликните по предложению — плеер перемотает</span>
       </div>
+      <audio id="job-audio" controls preload="metadata" src="/jobs/{{ job.id }}/audio"></audio>
+    </div>
+    {% endif %}
+
+    {% if job.segments_list %}
+    <div class="transcript transcript-live{% if not job.audio %} no-audio{% endif %}" id="transcript-text" data-audio="{{ '1' if job.audio else '0' }}">
+      {% for paragraph in paragraphs %}
+      <p class="paragraph">{% for segment in paragraph %}<span class="sentence" data-start="{{ segment.start }}" data-end="{{ segment.end }}"{% if job.audio %} title="Слушать с {{ segment.start|duration }}"{% endif %}><span class="sentence-time">{{ segment.start|duration }}</span>{{ segment.text }}</span> {% endfor %}</p>
       {% endfor %}
     </div>
+    {% else %}
+    <div class="transcript" id="transcript-text">{{ job.transcript }}</div>
+    {% endif %}
     <div class="transcript-foot">
-      <span class="muted">{{ job.transcript|length }} символов · {{ job.segments_list|length }} фрагментов</span>
+      <span class="muted">{{ job.transcript|length }} символов · {{ job.segments_list|length }} фрагментов{% if not job.audio %} · аудио не сохранено{% endif %}</span>
     </div>
   </section>
 

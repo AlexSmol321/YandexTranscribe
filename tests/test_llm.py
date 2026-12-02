@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timezone
 
 import pytest
 
@@ -60,6 +61,7 @@ def test_run_action_custom_requires_prompt():
 def test_cost_from_usage():
     usage = {"prompt_tokens": 1_000_000, "completion_tokens": 1_000_000,
              "prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 1_000_000}
-    cost = pricing.deepseek_cost_usd("deepseek-flash", usage, at=None)
+    peak = datetime(2026, 12, 2, 2, 0, tzinfo=timezone.utc)
+    cost = pricing.deepseek_cost_usd("deepseek-flash", usage, at=peak)
     assert cost["tokens"]["miss"] == 1_000_000
-    assert cost["usd"] > 0.9
+    assert cost["usd"] == pytest.approx(1.5)

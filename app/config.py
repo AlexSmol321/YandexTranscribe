@@ -29,6 +29,7 @@ class Config:
     DB_PATH = Path(os.environ.get("DB_PATH", str(DATA_DIR / "app.db")))
     UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", str(DATA_DIR / "uploads")))
     TMP_DIR = Path(os.environ.get("TMP_DIR", str(DATA_DIR / "tmp")))
+    AUDIO_DIR = Path(os.environ.get("AUDIO_DIR", str(DATA_DIR / "audio")))
 
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-secret-change-me")
     DEV_MODE = SECRET_KEY.startswith("dev-insecure")
@@ -72,7 +73,7 @@ class Config:
 
     @classmethod
     def ensure_dirs(cls) -> None:
-        for path in (cls.DATA_DIR, cls.UPLOAD_DIR, cls.TMP_DIR):
+        for path in (cls.DATA_DIR, cls.UPLOAD_DIR, cls.TMP_DIR, cls.AUDIO_DIR):
             path.mkdir(parents=True, exist_ok=True)
 
 

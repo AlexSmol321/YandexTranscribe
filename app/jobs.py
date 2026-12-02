@@ -26,6 +26,10 @@ def new_id() -> str:
     return uuid.uuid4().hex[:20]
 
 
+def audio_path(job_id: str):
+    return Config.AUDIO_DIR / f"{job_id}.m4a"
+
+
 def update_job(job_id: str, **fields) -> None:
     if not fields:
         return
@@ -45,6 +49,7 @@ def get_job(job_id: str) -> dict | None:
             row["segments_list"] = json.loads(row.get("segments") or "[]")
         except json.JSONDecodeError:
             row["segments_list"] = []
+        row["audio"] = audio_path(job_id).exists()
     return row
 
 
@@ -102,6 +107,7 @@ def delete_job(job_id: str) -> None:
     for suffix in (".bin", ".wav"):
         (Config.UPLOAD_DIR / f"{job_id}{suffix}").unlink(missing_ok=True)
         (Config.TMP_DIR / f"{job_id}{suffix}").unlink(missing_ok=True)
+    audio_path(job_id).unlink(missing_ok=True)
 
 
 # ------------------------------------------------------------------ обработка
@@ -147,6 +153,13 @@ def _process(job_id: str) -> None:
 
         billed = result.get("billed_seconds") or pricing.stt_billed_seconds([duration])
         transcript = result.get("text") or build_transcript(segments)
+
+        update_job(job_id, stage="Готовим аудио для прослушивания", progress=96)
+        try:
+            media.make_playback(source, audio_path(job_id))
+        except Exception as exc:  # noqa: BLE001 — без плеера запись всё равно полезна
+            log.warning("playback audio failed for %s: %s", job_id, exc)
+
         from .settings_store import pricing as pricing_settings
         stt_price, _ = pricing_settings()
         update_job(

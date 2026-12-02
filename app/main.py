@@ -140,6 +140,10 @@ def ctx(request: Request, **extra) -> dict:
         "status_labels": STATUS_LABELS,
         "version": Config.VERSION,
         "local_mode": os.environ.get("TRANSCRIBE_LOCAL") == "1",
+        "site_url": (Config.SITE_URL or str(request.base_url).rstrip("/")),
+        "og_title": "Транскрибация — расшифровка аудио и видео",
+        "og_description": "Yandex SpeechKit, таймкоды и ИИ-протокол встречи. Облачное демо и версия для Windows.",
+        "og_image": (Config.SITE_URL or str(request.base_url).rstrip("/")) + "/static/og.png?v=1",
         "message": request.query_params.get("m") or "",
         "message_kind": request.query_params.get("t") or "ok",
     }
@@ -183,7 +187,8 @@ async def session_and_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "same-origin")
-    response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
+    if request.url.path not in ("/", "/login", "/download") and not request.url.path.startswith("/static/"):
+        response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
@@ -297,7 +302,11 @@ def logout(request: Request, csrf: str = Form("")):
 def download_page(request: Request):
     return templates.TemplateResponse(
         request, "download.html",
-        ctx(request, dist=dist_info(), max_dist_mb=Config.MAX_DIST_MB),
+        ctx(
+            request, dist=dist_info(), max_dist_mb=Config.MAX_DIST_MB,
+            og_title="Скачать Transcribe для Windows",
+            og_description="Портативная версия сервиса: Python и ffmpeg внутри. Распаковать, запустить, слушать и расшифровывать локально.",
+        ),
     )
 
 
@@ -317,7 +326,11 @@ def download_windows():
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    user = require_user(request)
+    user = getattr(request.state, "user", None)
+    if not user:
+        return templates.TemplateResponse(
+            request, "login.html", ctx(request, next_url="/", error="")
+        )
     own_only = None if user["role"] == "admin" else user["id"]
     return templates.TemplateResponse(
         request, "index.html",
@@ -446,12 +459,30 @@ def job_page(request: Request, job_id: str):
         ctx(
             request,
             job=job,
+            paragraphs=group_segments(job.get("segments_list") or []),
             ai_runs=jobs.ai_history(job_id),
             actions=llm.ACTIONS,
             deepseek_ready=bool(get_setting("deepseek_api_key")),
             model=get_setting("deepseek_model") or Config.DEEPSEEK_MODEL,
             thinking=get_setting("deepseek_thinking") == "1",
         ),
+    )
+
+
+@app.get("/jobs/{job_id}/audio")
+def job_audio(request: Request, job_id: str):
+    user = require_user(request)
+    job = jobs.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Запись не найдена")
+    if user["role"] != "admin" and job["user_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Нет доступа")
+    path = jobs.audio_path(job_id)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Аудио для этой записи не сохранено")
+    return FileResponse(
+        path, media_type="audio/mp4",
+        headers={"Cache-Control": "private, max-age=0, no-cache", "Accept-Ranges": "bytes"},
     )
 
 
@@ -488,6 +519,26 @@ def delete_job(request: Request, job_id: str, csrf: str = Form("")):
 
 
 # ------------------------------------------------------------------ скачивание
+
+def group_segments(segments: list[dict], limit: int = 700) -> list[list[dict]]:
+    """Фрагменты → абзацы по ~700 символов для кликабельного текста."""
+    paragraphs: list[list[dict]] = []
+    current: list[dict] = []
+    length = 0
+    for segment in segments:
+        text = (segment.get("text") or "").strip()
+        if not text:
+            continue
+        current.append(segment)
+        length += len(text)
+        if length >= limit:
+            paragraphs.append(current)
+            current = []
+            length = 0
+    if current:
+        paragraphs.append(current)
+    return paragraphs
+
 
 def srt_time(seconds: float) -> str:
     millis = int(round(seconds * 1000))
@@ -600,6 +651,8 @@ def settings_page(request: Request):
         "disk_total": disk.total,
         "db_size": db_size,
         "uploads": sum(1 for _ in Config.UPLOAD_DIR.glob("*.bin")),
+        "audio_files": sum(1 for _ in Config.AUDIO_DIR.glob("*.m4a")),
+        "audio_size": sum(p.stat().st_size for p in Config.AUDIO_DIR.glob("*.m4a")),
         "jobs": (query_one("SELECT COUNT(*) AS n FROM jobs") or {}).get("n", 0),
         "ai_runs": (query_one("SELECT COUNT(*) AS n FROM ai_runs") or {}).get("n", 0),
     }
@@ -727,6 +780,10 @@ async def upload_dist(request: Request, csrf: str = Form(""), file: UploadFile =
         DIST_META.write_text(json.dumps({
             "version": Config.VERSION,
         "local_mode": os.environ.get("TRANSCRIBE_LOCAL") == "1",
+        "site_url": (Config.SITE_URL or str(request.base_url).rstrip("/")),
+        "og_title": "Транскрибация — расшифровка аудио и видео",
+        "og_description": "Yandex SpeechKit, таймкоды и ИИ-протокол встречи. Облачное демо и версия для Windows.",
+        "og_image": (Config.SITE_URL or str(request.base_url).rstrip("/")) + "/static/og.png?v=1",
             "size": size,
             "sha256": hasher.hexdigest(),
             "uploaded_at": utcnow(),
@@ -845,7 +902,11 @@ def delete_user(request: Request, user_id: int, csrf: str = Form("")):
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
-    return "User-agent: *\nDisallow: /\n"
+    return (
+        "User-agent: *\nDisallow: /\n\n"
+        "User-agent: TelegramBot\nAllow: /\n\n"
+        "User-agent: Twitterbot\nAllow: /\n"
+    )
 
 
 @app.get("/healthz")
