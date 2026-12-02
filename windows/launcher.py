@@ -58,6 +58,15 @@ def ensure_secret(data: Path) -> str:
     return value
 
 
+def already_running(url: str) -> bool:
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url + "/healthz", timeout=1.5) as response:
+            return response.status == 200
+    except Exception:  # noqa: BLE001 — сервис просто не запущен
+        return False
+
+
 def free_port(start: int) -> int:
     for port in range(start, start + 30):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -105,10 +114,17 @@ def main() -> int:
     )
 
     try:
-        port = int(os.environ.get("TRANSCRIBE_PORT", "8765"))
+        base_port = int(os.environ.get("TRANSCRIBE_PORT", "8765"))
     except ValueError:
-        port = 8765
-    port = free_port(port)
+        base_port = 8765
+
+    if already_running(f"http://127.0.0.1:{base_port}"):
+        print(f"  Сервис уже запущен: http://127.0.0.1:{base_port}")
+        if os.environ.get("TRANSCRIBE_NO_BROWSER") != "1":
+            webbrowser.open(f"http://127.0.0.1:{base_port}")
+        return 0
+
+    port = free_port(base_port)
     url = f"http://127.0.0.1:{port}"
 
     print()

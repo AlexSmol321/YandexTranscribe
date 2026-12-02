@@ -86,7 +86,8 @@ def fmt_size(size: int | None) -> str:
     value = float(size or 0)
     for unit in ("Б", "КБ", "МБ", "ГБ"):
         if value < 1024 or unit == "ГБ":
-            return f"{value:.0f} {unit}" if unit == "Б" else f"{value:.1f} {unit}"
+            text = f"{value:.0f}" if unit == "Б" else f"{value:.1f}".replace(".", ",")
+            return f"{text} {unit}"
         value /= 1024
     return f"{value:.1f} ГБ"
 
