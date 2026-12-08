@@ -303,6 +303,24 @@ def logout(request: Request, csrf: str = Form("")):
 
 # ------------------------------------------------------------------ инструкция
 
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy(request: Request):
+    return templates.TemplateResponse(
+        request, "legal.html",
+        ctx(request, legal_page="privacy", legal_title="Политика конфиденциальности",
+            og_title="Политика конфиденциальности — Транскрибация"),
+    )
+
+
+@app.get("/code-signing", response_class=HTMLResponse)
+def code_signing(request: Request):
+    return templates.TemplateResponse(
+        request, "legal.html",
+        ctx(request, legal_page="code-signing", legal_title="Политика подписи кода",
+            og_title="Политика подписи кода — Транскрибация"),
+    )
+
+
 @app.get("/guide", response_class=HTMLResponse)
 def guide_page(request: Request):
     return templates.TemplateResponse(request, "guide.html", ctx(request))

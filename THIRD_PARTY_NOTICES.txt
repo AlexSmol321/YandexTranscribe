@@ -1,0 +1,39 @@
+YandexTranscribe — third-party notices
+======================================
+
+This distribution includes open-source components. The project's own code is MIT.
+
+FFmpeg / ffprobe
+  License: GPLv3 (the gyan.dev "release essentials" build is GPLv3).
+  Project: https://ffmpeg.org/
+  Source:  https://ffmpeg.org/download.html
+  Build scripts: https://github.com/GyanD/codexffmpeg
+  Corresponding source for the bundled build is available from the above locations and,
+  for three years from distribution, on request via https://github.com/AlexSmol321/YandexTranscribe/issues.
+  Full GPLv3 text: LICENSES/GPL-3.0.txt
+
+whisper.cpp
+  License: MIT. https://github.com/ggerganov/whisper.cpp
+
+Whisper Tiny model (ggml-tiny.bin)
+  License: MIT (OpenAI Whisper). https://github.com/openai/whisper
+
+llama.cpp / llama-server
+  License: MIT. https://github.com/ggml-org/llama.cpp
+
+Qwen2.5 GGUF models (downloaded by the user, not bundled)
+  License: Apache-2.0. https://huggingface.co/Qwen
+
+Python
+  License: PSF-2.0. https://www.python.org/
+
+PyInstaller
+  License: GPL-2.0-or-later with the PyInstaller bootloader exception.
+  https://pyinstaller.org/en/stable/license.html
+
+Python packages: FastAPI (MIT), uvicorn (BSD-3-Clause), Jinja2 (BSD-3-Clause),
+python-multipart (Apache-2.0), cryptography (Apache-2.0/BSD), certifi (MPL-2.0),
+tzdata (Apache-2.0). See the packages' metadata in _internal for full texts.
+
+The app also calls Yandex Cloud and (optionally) DeepSeek APIs. Those are services,
+not bundled components; their terms are governed by the respective providers.

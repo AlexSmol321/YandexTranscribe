@@ -238,3 +238,13 @@ def test_disable_sac_reg_download(client):
     assert response.status_code == 200
     assert b"VerifiedAndReputablePolicyState" in response.content
     assert b"dword:00000000" in response.content
+
+
+def test_legal_pages(client):
+    privacy = client.get("/privacy")
+    assert privacy.status_code == 200
+    assert "Политика конфиденциальности" in privacy.text
+    signing = client.get("/code-signing")
+    assert signing.status_code == 200
+    assert "SignPath Foundation" in signing.text
+    assert "Free code signing provided by SignPath.io" in signing.text

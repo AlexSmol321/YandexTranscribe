@@ -73,6 +73,14 @@ ZIP с `Transcribe.exe`, Python, ffmpeg и Whisper Tiny (около 177 МБ): �
 
 Подробности — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) и [docs/KEYS.md](docs/KEYS.md).
 
+## Лицензия и подпись
+
+- Код — [MIT](LICENSE).
+- Политика подписи — [CODE_SIGNING.md](CODE_SIGNING.md) и https://transcribe.slscustom.ru/code-signing.
+- Конфиденциальность — [PRIVACY.md](PRIVACY.md) и https://transcribe.slscustom.ru/privacy.
+- Сторонние компоненты — [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+- Windows-сборка подписывается через SignPath Foundation (после одобрения заявки).
+
 ## Локальный запуск
 
 ```bash

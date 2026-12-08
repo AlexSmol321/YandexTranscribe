@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ legal_title }} — Транскрибация{% endblock %}
+{% block content %}
+<div class="legal-wrap">
+  <a class="legal-brand" href="/">
+    <span class="brand-mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </span>
+    <span>Транскрибация</span>
+  </a>
+  <article class="card legal-card">
+    <p class="legal-kicker">Документы</p>
+    <h1>{{ legal_title }}</h1>
+    {% if legal_page == 'privacy' %}
+      <p>Действует с 8 декабря 2026 года.</p>
+      <h2>Локальная версия для Windows</h2>
+      <p>Приложение работает на вашем компьютере. Записи, расшифровки, настройки и API-ключи хранятся в папке <code>data</code> рядом с <code>Transcribe.exe</code>. Мы не собираем телеметрию, аналитику и рекламные идентификаторы.</p>
+      <p>Ключи API шифруются ключом на вашем компьютере и отправляются только в выбранный вами сервис: Yandex Cloud для SpeechKit/YandexGPT, DeepSeek — если он включён. При локальном Whisper или llama.cpp аудио и текст не покидают компьютер; модель скачивается по HTTPS.</p>
+      <h2>Облачное демо</h2>
+      <p>На сервере хранятся логин, хеш пароля, роль, записи и расшифровки — до удаления записи. Исходный загруженный файл удаляется после обработки, сжатая дорожка для плеера остаётся вместе с записью. API-ключи шифруются и не показываются полностью. Серверные логи могут содержать IP-адрес, время, статус и текст ошибки для безопасности и диагностики.</p>
+      <p>Данные не продаются и не используются для рекламы. Используется только сессионная cookie для входа; трекинговых cookie нет.</p>
+      <h2>Третьи стороны</h2>
+      <ul>
+        <li><a href="https://yandex.ru/legal/cloud_privacy/" rel="noopener" target="_blank">Yandex Cloud</a> — распознавание речи и YandexGPT.</li>
+        <li><a href="https://www.deepseek.com/privacy" rel="noopener" target="_blank">DeepSeek</a> — опционально, если включён администратором.</li>
+        <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" rel="noopener" target="_blank">GitHub</a> — исходный код и релизы.</li>
+      </ul>
+      <p>Вопросы: <a href="https://github.com/AlexSmol321/YandexTranscribe/issues" rel="noopener" target="_blank">GitHub Issues</a>.</p>
+    {% else %}
+      <p><strong>Free code signing provided by SignPath.io, certificate by SignPath Foundation.</strong></p>
+      <p>Проект <strong>YandexTranscribe</strong> — открытый Windows-клиент и локальный веб-интерфейс для расшифровки записей. Код распространяется по лицензии MIT.</p>
+      <h2>Что подписывается</h2>
+      <ul>
+        <li><code>Transcribe.exe</code></li>
+        <li><code>whisper/whisper-cli.exe</code></li>
+        <li><code>llama/llama-server.exe</code></li>
+      </ul>
+      <p>Подписываются только релизные сборки GitHub Actions из публичного репозитория. Сторонние <code>ffmpeg.exe</code> и <code>ffprobe.exe</code> не подписываются этим проектом: они распространяются по GPLv3 со своими уведомлениями.</p>
+      <h2>Сборка и релиз</h2>
+      <p>Изменения попадают в <code>main</code> через pull request и проверку мейнтейнера. CI собирает <code>Transcribe-windows.zip</code>; на подпись передаётся только этот артефакт. Ручная подпись произвольных файлов не допускается. Запросы подписи утверждает только мейнтейнер.</p>
+      <h2>Проверка</h2>
+      <pre><code>Get-AuthenticodeSignature .\Transcribe.exe | Format-List Status, SignerCertificate</code></pre>
+      <p><code>Status</code> должен быть <code>Valid</code>, издатель — <strong>SignPath Foundation</strong>.</p>
+      <p>Полная политика: <a href="https://github.com/AlexSmol321/YandexTranscribe/blob/main/CODE_SIGNING.md" rel="noopener" target="_blank">CODE_SIGNING.md</a>. Контакты: <a href="https://github.com/AlexSmol321/YandexTranscribe/issues" rel="noopener" target="_blank">GitHub Issues</a>.</p>
+    {% endif %}
+  </article>
+</div>
+{% endblock %}
