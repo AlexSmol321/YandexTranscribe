@@ -1,7 +1,6 @@
 """SQLite: схема, подключение, стартовые данные."""
 from __future__ import annotations
 
-import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -149,9 +148,14 @@ def init_db() -> None:
             (Config.ADMIN_LOGIN, hash_password(Config.ADMIN_PASSWORD), utcnow()),
         )
 
-    if os.environ.get("TRANSCRIBE_FIRST_RUN") == "1":
-        from . import offline
-        from .settings_store import get_setting, set_setting
-        if offline.model_ready("tiny") and not get_setting("yandex_api_key"):
+    from . import offline
+    from .settings_store import get_setting, set_setting
+    # Встроенная Tiny должна работать сразу — в том числе при обновлении поверх
+    # старой папки data. Делаем это один раз и только если нет ключа Yandex.
+    if (offline.model_ready("tiny") and not get_setting("yandex_api_key")
+            and not get_setting("tiny_autoswitch_done")):
+        others = [name for name in offline.installed_models() if name != "tiny"]
+        if not others:
             set_setting("stt_provider", "local")
             set_setting("local_model", "tiny")
+        set_setting("tiny_autoswitch_done", "1")
