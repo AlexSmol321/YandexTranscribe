@@ -5,7 +5,7 @@
 
 ## Что получает пользователь
 
-`Transcribe-windows.zip` (около 100 МБ):
+`Transcribe-windows.zip` (около 170 МБ):
 
 ```
 Transcribe\
@@ -13,6 +13,7 @@ Transcribe\
   ffmpeg.exe            извлечение звука и нарезка
   ffprobe.exe
   README-WINDOWS.txt
+  whisper\             Whisper Tiny (75 МБ) уже внутри
   _internal\            Python и зависимости
 ```
 
@@ -27,7 +28,8 @@ Transcribe\
 1. Распаковать архив, например в `C:\Transcribe`.
 2. Запустить `Transcribe.exe`.
 3. Браузер откроется на `http://127.0.0.1:8765`, вход `demo` / `demo2026`.
-4. В «Настройках» вставить ключи Yandex SpeechKit и DeepSeek.
+4. В «Настройках» вставить ключ Yandex SpeechKit; YandexGPT использует его же
+   (роль `ai.languageModels.user`). Для полного офлайна Tiny уже включена.
 
 Порт можно изменить переменной `TRANSCRIBE_PORT`. Если папка с exe доступна только
 для чтения (Program Files), данные уходят в `%LOCALAPPDATA%\Transcribe\data`.
@@ -81,8 +83,7 @@ whisper.cpp v1.9.6 в GitHub Actions). Модели скачиваются из 
 Локальный ИИ: «Настройки → Локальный ИИ» скачивает портативный llama.cpp
 (≈25 МБ) и GGUF-модель Qwen 1.5B (1,1 ГБ) или 3B (2,0 ГБ), запускает
 llama-server на `127.0.0.1:11435` и переключает DeepSeek на локальный API.
-Стоимость локального ИИ — 0 ₽; обратно в облако — кнопкой «Вернуть облачный
-DeepSeek».
+Стоимость локального ИИ — 0 ₽; обратно в облако — кнопкой «Выключить локальный ИИ».
 
 ## Ограничения
 

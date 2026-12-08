@@ -26,12 +26,16 @@ from .config import BASE_DIR, LANGUAGES, Config
 from .db import execute, init_db, query_all, query_one, utcnow
 from .security import SlidingWindowLimiter, hash_password, login_limiter, make_session, read_session, verify_password
 from .settings_store import (
+    ai_configured,
+    ai_model_label,
+    ai_provider,
     configured,
     deepseek_credentials,
     get_setting,
     public_settings,
     set_setting,
     settings_updated,
+    yandex_ai_credentials,
     yandex_credentials,
 )
 
@@ -318,6 +322,17 @@ def download_page(request: Request):
     )
 
 
+@app.get("/download/sample")
+def download_sample():
+    sample = BASE_DIR / "static" / "sample" / "meeting.m4a"
+    if not sample.exists():
+        raise HTTPException(status_code=404, detail="Тестовая запись не найдена")
+    return FileResponse(
+        sample, media_type="audio/mp4", filename="test-meeting.m4a",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
 @app.get("/download/windows")
 def download_windows():
     info = dist_info()
@@ -390,6 +405,7 @@ def billing_page(request: Request):
             stt_price=stt_price,
             usd_rub=usd_rub,
             deepseek_pricing=pricing.DEEPSEEK_PRICING,
+            yandex_pricing=pricing.YANDEX_AI_RATES,
             month_label=month_start.strftime("%m.%Y"),
         ),
     )
@@ -471,9 +487,10 @@ def job_page(request: Request, job_id: str):
             paragraphs=group_segments(job.get("segments_list") or []),
             ai_runs=jobs.ai_history(job_id),
             actions=llm.ACTIONS,
-            deepseek_ready=bool(get_setting("deepseek_api_key")),
-            model=get_setting("deepseek_model") or Config.DEEPSEEK_MODEL,
-            thinking=get_setting("deepseek_thinking") == "1",
+            ai_ready=ai_configured(),
+            ai_provider=ai_provider(),
+            model=ai_model_label(),
+            thinking=(ai_provider() == "deepseek" and get_setting("deepseek_thinking") == "1"),
         ),
     )
 
@@ -672,6 +689,8 @@ def settings_page(request: Request):
         ctx(
             request,
             settings=public_settings(),
+            ai_provider=ai_provider(),
+            ai_label=ai_model_label(),
             users=query_all("SELECT id, login, role, created_at FROM users ORDER BY id"),
             configured=configured(),
             usage=usage,
@@ -681,6 +700,7 @@ def settings_page(request: Request):
             stt_price=get_setting("pricing_stt_per_15s"),
             usd_rub=get_setting("pricing_usd_rub"),
             deepseek_pricing=pricing.DEEPSEEK_PRICING,
+            yandex_pricing=pricing.YANDEX_AI_RATES,
             data_dir=str(Config.DATA_DIR),
             dist=dist_info(),
             max_dist_mb=Config.MAX_DIST_MB,
@@ -744,7 +764,8 @@ def save_deepseek(
     set_setting("deepseek_base_url", (base_url.strip() or Config.DEEPSEEK_BASE_URL).rstrip("/"))
     set_setting("deepseek_model", (model.strip() or Config.DEEPSEEK_MODEL)[:80])
     set_setting("deepseek_thinking", "1" if thinking else "0")
-    return flash("/settings", "Настройки DeepSeek сохранены")
+    set_setting("ai_provider", "deepseek")
+    return flash("/settings", "Настройки DeepSeek сохранены — ИИ переключён на DeepSeek")
 
 
 @app.post("/settings/pricing")
@@ -886,6 +907,50 @@ async def upload_dist(request: Request, csrf: str = Form(""), file: UploadFile =
     finally:
         await file.close()
     return flash("/settings", f"Дистрибутив загружен: {size / 1048576:.1f} МБ")
+
+
+@app.post("/settings/yandex-ai")
+def save_yandex_ai(
+    request: Request,
+    csrf: str = Form(""),
+    api_key: str = Form(""),
+    folder_id: str = Form(""),
+    model: str = Form(""),
+    clear_key: str = Form(""),
+):
+    require_admin(request)
+    check_csrf(request, csrf)
+    if clear_key:
+        set_setting("yandex_ai_key", "")
+    elif api_key.strip():
+        set_setting("yandex_ai_key", api_key.strip())
+    set_setting("yandex_ai_folder", folder_id.strip())
+    set_setting("yandex_ai_model", (model.strip() or "yandexgpt-lite/latest")[:80])
+    set_setting("ai_provider", "yandex")
+    return flash("/settings", "YandexGPT сохранён — ИИ переключён на Yandex")
+
+
+class YandexAiTestRequest(BaseModel):
+    api_key: str = ""
+    folder_id: str = ""
+    model: str = ""
+
+
+@app.post("/api/settings/test/yandex-ai")
+def test_yandex_ai(request: Request, payload: YandexAiTestRequest = Body(default=YandexAiTestRequest())):
+    require_admin(request)
+    check_csrf(request, request.headers.get("x-csrf-token", ""))
+    key, folder, model = yandex_ai_credentials()
+    key = payload.api_key.strip() or key
+    folder = payload.folder_id.strip() or folder
+    model = payload.model.strip() or model
+    if not key or not folder:
+        return JSONResponse({"ok": False, "message": "Укажите API-ключ Yandex и Folder ID."})
+    model_uri = model if model.startswith("gpt://") else f"gpt://{folder}/{model}"
+    try:
+        return JSONResponse(llm.test_connection(key, "https://ai.api.cloud.yandex.net/v1", model_uri))
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"ok": False, "message": f"Не удалось проверить ключ: {exc}"})
 
 
 class YandexTestRequest(BaseModel):

@@ -1,15 +1,16 @@
 # Транскрибация
 
 Веб-сервис расшифровки аудио и видео: Yandex SpeechKit превращает запись в текст,
-DeepSeek — в краткое содержание, протокол встречи, список задач и ответы на вопросы.
+YandexGPT — в краткое содержание, протокол встречи, список задач и ответы на вопросы.
+Оплата — в рублях через Yandex Cloud; DeepSeek остаётся опциональным.
 
 Демо на общем стенде: **https://transcribe.slscustom.ru** (A-запись на `178.72.151.232`,
 сертификат Let's Encrypt). Технический адрес: `https://transcribe.178-72-151-232.sslip.io`.
 
 Скачать Windows-версию: **https://transcribe.slscustom.ru/download**.
 
-Вход: `demo` / `demo2026`. Ключ Yandex SpeechKit уже сохранён на стенде; ключ DeepSeek
-вставляется в «Настройки → DeepSeek» — после этого включаются кнопки ИИ-разбора.
+Вход: `demo` / `demo2026`. Ключ Yandex SpeechKit уже сохранён на стенде; YandexGPT
+использует тот же ключ и каталог, поэтому ИИ-разбор работает сразу.
 
 ![Записи и загрузка](docs/screens/dashboard.png)
 
@@ -23,8 +24,9 @@ DeepSeek — в краткое содержание, протокол встре
 - Длинные записи автоматически режутся по паузам на части, каждая уходит одним запросом.
 - Плеер в карточке записи: клик по предложению перематывает на его начало.
 - Текст с таймкодами, сегменты, экспорт TXT / SRT / JSON.
-- Учёт затрат в рублях: минуты SpeechKit и токены DeepSeek (peak/off-peak), страница «Расходы».
-- ИИ-разбор через новый API DeepSeek (`deepseek-flash`, `deepseek-v4-pro`, thinking-режим).
+- Учёт затрат в рублях: минуты SpeechKit и токены YandexGPT, страница «Расходы».
+- ИИ-разбор на YandexGPT (`yandexgpt-lite`, `yandexgpt`, `yandexgpt-5-pro`); DeepSeek — опция.
+- Скачивание тестовой записи (1:19) прямо с главной страницы.
 - Офлайн-распознавание в Windows-версии: Whisper Tiny уже в дистрибутиве, остальные модели скачиваются из приложения.
 - Офлайн-ИИ в Windows-версии: llama.cpp + Qwen скачиваются и запускаются одной кнопкой.
 - Ключи вводятся в интерфейсе в разделе «Настройки», шифруются и не попадают в git.
@@ -41,7 +43,7 @@ DeepSeek — в краткое содержание, протокол встре
 
 Портативный дистрибутив для ноутбука лежит на демо-сайте: **[/download](https://transcribe.slscustom.ru/download)**
 (технический адрес — `https://transcribe.178-72-151-232.sslip.io/download`).
-ZIP с `Transcribe.exe`, Python и ffmpeg (около 100 МБ): распаковать, запустить,
+ZIP с `Transcribe.exe`, Python, ffmpeg и Whisper Tiny (около 170 МБ): распаковать, запустить,
 браузер откроется на `http://127.0.0.1:8765`. При первом запуске открывается
 встроенная инструкция `/guide`; она же доступна из меню «Помощь» и из ZIP
 (`README-WINDOWS.txt`). Подробности — [docs/WINDOWS.md](docs/WINDOWS.md).
@@ -57,15 +59,15 @@ ZIP с `Transcribe.exe`, Python и ffmpeg (около 100 МБ): распако�
 Браузер ──HTTPS──► Caddy (hub) ──► контейнер transcribe:8000
                                         │
                         FastAPI + SQLite │ /data
-                                        ├── ffmpeg: WAV 16 кГц, поиск паузы
-                                        ├── SpeechKit sync v1 (куски ≤ 28 с)
-                                        └── DeepSeek chat/completions
+                                        ├── ffmpeg: OggOpus 16 кГц
+                                        ├── SpeechKit v3 async (base64)
+                                        └── YandexGPT / DeepSeek / локальный llama.cpp
 ```
 
 Аудио кодируется в OggOpus и уходит в SpeechKit v3 как base64: пунктуатор и таймкоды
 слов приходят в одном ответе, без Object Storage. Записи длиннее 40 минут режутся
 по паузам на части. Стоимость распознавания считается по секундам (минимум 15 секунд
-на запрос), стоимость DeepSeek — по фактическим токенам с учётом peak/off-peak.
+на запрос), YandexGPT — по токенам в рублях.
 
 Подробности — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) и [docs/KEYS.md](docs/KEYS.md).
 
@@ -80,7 +82,8 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 Откройте http://127.0.0.1:8000, войдите `demo` / `demo2026`, затем «Настройки»:
-вставьте API-ключ Yandex SpeechKit, Folder ID и ключ DeepSeek, нажмите «Проверить ключ».
+вставьте API-ключ Yandex SpeechKit и Folder ID. Для YandexGPT можно использовать те же
+ключ и каталог; при необходимости задайте отдельные в карточке «YandexGPT».
 
 ## Деплой на общий стенд
 
@@ -100,8 +103,8 @@ python3 /Volumes/T9/Projects/demos-infra/cli/demohub.py deploy
 | `DATA_DIR` | база, загрузки, временные файлы | `./data` |
 | `MAX_FILE_MB` | предел размера файла | `500` |
 | `MAX_DURATION_MIN` | предел длительности | `240` |
-| `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL` | стартовые значения DeepSeek | `https://api.deepseek.com` / `deepseek-flash` |
-| `PRICING_STT_PER_15S` | стартовая цена SpeechKit, ₽ / 15 с | `0.1626` |
+| `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL` | стартовые значения DeepSeek (опция) | `https://api.deepseek.com` / `deepseek-flash` |
+| `PRICING_STT_PER_15S` | стартовая цена SpeechKit, ₽ / 15 с | `0.1515` |
 | `PRICING_USD_RUB` | стартовый курс USD → RUB | `83.0415` |
 
 Ключи Yandex/DeepSeek можно задать и через `YANDEX_STT_API_KEY`, `YANDEX_FOLDER_ID`,
@@ -113,8 +116,9 @@ python3 /Volumes/T9/Projects/demos-infra/cli/demohub.py deploy
 
 - **SpeechKit v3 async**: минимум 15 секунд за запрос, дальше посекундно; 0,1515 ₽ / 15 с
   (≈ 0,61 ₽ за минуту, ≈ 36 ₽ за час). Пример: 80 секунд записи = 0,81 ₽.
-- **DeepSeek**: по фактическим токенам из ответа API, цены peak/off-peak, курс USD
-  задаётся в настройках. Короткий разбор обычно стоит 0,05–0,2 ₽.
+- **YandexGPT**: токены в рублях, ориентир — Lite ~0,2 ₽ / 1К, Pro ~1,2 ₽ / 1К.
+  Короткий разбор встречи обычно стоит 0,05–0,2 ₽. Оплата идёт через Yandex Cloud.
+- **DeepSeek** (опция): по токенам, peak/off-peak и курсу USD; для оплаты из РФ не нужен.
 - Оплата не подключена: сервис только считает, баланс не списывает.
 
 ## Права и лимиты

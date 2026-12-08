@@ -92,20 +92,20 @@
         <h2>ИИ-разбор</h2>
         <span class="model-chip" title="Модель из настроек">{{ model }}{% if thinking %} · thinking{% endif %}</span>
       </div>
-      {% if not deepseek_ready %}
+      {% if not ai_ready %}
       <div class="alert alert-warn compact">
-        DeepSeek не подключён. <a href="/settings">Добавьте ключ</a> в настройках.
+        ИИ не подключён. <a href="/settings">Настройте YandexGPT</a> в настройках.
       </div>
       {% endif %}
       <div class="ai-actions">
         {% for key, spec in actions.items() %}
         <button class="btn btn-secondary btn-block ai-action" type="button" data-action="{{ key }}"
-                {% if not deepseek_ready %}disabled{% endif %}>{{ spec.label }}</button>
+                {% if not ai_ready %}disabled{% endif %}>{{ spec.label }}</button>
         {% endfor %}
       </div>
       <form class="ai-custom" id="ai-custom-form">
-        <textarea class="input textarea" id="ai-prompt" rows="2" placeholder="Свой вопрос по записи, например: какие сроки назвали?" {% if not deepseek_ready %}disabled{% endif %}></textarea>
-        <button class="btn btn-primary btn-block" type="submit" id="ai-custom-submit" {% if not deepseek_ready %}disabled{% endif %}>Спросить</button>
+        <textarea class="input textarea" id="ai-prompt" rows="2" placeholder="Свой вопрос по записи, например: какие сроки назвали?" {% if not ai_ready %}disabled{% endif %}></textarea>
+        <button class="btn btn-primary btn-block" type="submit" id="ai-custom-submit" {% if not ai_ready %}disabled{% endif %}>Спросить</button>
       </form>
       <div class="ai-result" id="ai-result" hidden>
         <div class="ai-result-head">

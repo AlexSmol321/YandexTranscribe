@@ -11,7 +11,7 @@ from .config import Config
 from .db import execute, query_all, query_one, utcnow
 from .security import decrypt_secret, encrypt_secret, mask_secret
 
-SECRET_KEYS = {"yandex_api_key", "deepseek_api_key", "deepseek_cloud_key"}
+SECRET_KEYS = {"yandex_api_key", "deepseek_api_key", "deepseek_cloud_key", "yandex_ai_key"}
 
 DEFAULTS: dict[str, str] = {
     "yandex_api_key": "",
@@ -27,6 +27,10 @@ DEFAULTS: dict[str, str] = {
     "local_model": "small",
     "local_ai_model": "qwen3b",
     "offline_model_base": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main",
+    "ai_provider": "yandex",
+    "yandex_ai_key": "",
+    "yandex_ai_folder": "",
+    "yandex_ai_model": "yandexgpt-lite/latest",
 }
 
 # стартовые значения из окружения — только при первом запуске
@@ -90,10 +94,42 @@ def public_settings() -> dict:
     return result
 
 
+def ai_provider() -> str:
+    value = (get_setting("ai_provider") or "yandex").lower()
+    return value if value in ("yandex", "deepseek", "local") else "yandex"
+
+
+def yandex_ai_credentials() -> tuple[str, str, str]:
+    key = get_setting("yandex_ai_key") or get_setting("yandex_api_key")
+    folder = get_setting("yandex_ai_folder") or get_setting("yandex_folder_id")
+    model = get_setting("yandex_ai_model") or "yandexgpt-lite/latest"
+    return key, folder, model
+
+
+def ai_configured() -> bool:
+    provider = ai_provider()
+    if provider == "yandex":
+        key, folder, _ = yandex_ai_credentials()
+        return bool(key and folder)
+    if provider == "local":
+        return True
+    return bool(get_setting("deepseek_api_key"))
+
+
+def ai_model_label() -> str:
+    provider = ai_provider()
+    if provider == "yandex":
+        return get_setting("yandex_ai_model") or "yandexgpt-lite/latest"
+    if provider == "local":
+        return "local · локально"
+    return get_setting("deepseek_model") or "deepseek-flash"
+
+
 def configured() -> dict[str, bool]:
     return {
         "yandex": bool(get_setting("yandex_api_key")),
         "deepseek": bool(get_setting("deepseek_api_key")),
+        "ai": ai_configured(),
     }
 
 

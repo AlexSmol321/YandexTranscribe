@@ -16,8 +16,9 @@ class FakeResponse:
 
 
 def fake_request_factory(calls):
-    def _request(url, key, payload, timeout, method="POST"):
-        calls.append({"url": url, "key": key, "payload": payload, "method": method})
+    def _request(url, key, payload, timeout, method="POST", scheme="Bearer"):
+        calls.append({"url": url, "key": key, "payload": payload, "method": method,
+                      "scheme": scheme})
         return 200, {
             "model": payload["model"],
             "choices": [{"message": {"content": "Готовый ответ"}}],
@@ -65,3 +66,22 @@ def test_cost_from_usage():
     cost = pricing.deepseek_cost_usd("deepseek-flash", usage, at=peak)
     assert cost["tokens"]["miss"] == 1_000_000
     assert cost["usd"] == pytest.approx(1.5)
+
+
+def test_chat_yandex_uses_api_key_and_caps_tokens(monkeypatch):
+    calls = []
+    monkeypatch.setattr(llm, "_request", fake_request_factory(calls))
+    llm.chat(
+        [{"role": "user", "content": "привет"}],
+        api_key="yc-key",
+        base_url="https://ai.api.cloud.yandex.net/v1",
+        model="gpt://folder/yandexgpt-lite/latest",
+        thinking=True,
+        max_tokens=6000,
+    )
+    call = calls[0]
+    assert call["scheme"] == "Api-Key"
+    assert call["url"] == "https://ai.api.cloud.yandex.net/v1/chat/completions"
+    assert call["payload"]["max_tokens"] == 2000
+    assert "thinking" not in call["payload"]
+    assert call["payload"]["temperature"] == 0.2

@@ -141,8 +141,8 @@ def is_managed_url(url: str) -> bool:
 
 
 def configured() -> bool:
-    from .settings_store import get_setting
-    return is_managed_url(get_setting("deepseek_base_url"))
+    from .settings_store import ai_provider
+    return ai_provider() == "local"
 
 
 def _health(timeout: float = 1.0) -> bool:
@@ -175,7 +175,7 @@ def status() -> dict:
         "installed": installed_models(),
         "models": {key: {"label": value["label"], "size": value["size"]} for key, value in MODELS.items()},
         "configured": configured(),
-        "base_url": get_setting("deepseek_base_url"),
+        "base_url": f"http://127.0.0.1:{PORT}/v1",
         "running": _health(0.4),
         "free": free,
         "current": current,
@@ -372,20 +372,12 @@ def stop_server() -> None:
 
 
 def _configure(model: str) -> None:
-    from .settings_store import get_setting, set_setting
-    previous = get_setting("deepseek_api_key")
-    if previous and previous != "local":
-        set_setting("deepseek_cloud_key", previous)
+    from .settings_store import set_setting
     set_setting("local_ai_model", model)
-    set_setting("deepseek_base_url", f"http://127.0.0.1:{PORT}/v1")
-    set_setting("deepseek_model", "local")
-    set_setting("deepseek_api_key", "local")
+    set_setting("ai_provider", "local")
 
 
 def disable() -> None:
-    from .settings_store import get_setting, set_setting
+    from .settings_store import set_setting
     stop_server()
-    if configured():
-        set_setting("deepseek_base_url", "https://api.deepseek.com")
-        set_setting("deepseek_model", "deepseek-flash")
-        set_setting("deepseek_api_key", get_setting("deepseek_cloud_key") or "")
+    set_setting("ai_provider", "yandex")

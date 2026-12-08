@@ -204,3 +204,10 @@ def test_ssl_context_uses_bundle():
     context = ssl_context()
     assert context.verify_mode == ssl.CERT_REQUIRED
     assert context.check_hostname is True
+
+
+def test_sample_recording_download(client):
+    response = client.get("/download/sample")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/mp4"
+    assert len(response.content) > 100_000

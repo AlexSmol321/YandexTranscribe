@@ -24,7 +24,7 @@
   <div class="money-card money-card-split">
     <span class="money-label">Из чего сложилось</span>
     <div class="money-row"><span>Yandex SpeechKit</span><strong>{{ (total.stt or 0)|money }}</strong></div>
-    <div class="money-row"><span>DeepSeek</span><strong>{{ (total.llm or 0)|money }}</strong></div>
+    <div class="money-row"><span>ИИ (YandexGPT / DeepSeek)</span><strong>{{ (total.llm or 0)|money }}</strong></div>
   </div>
 </div>
 
@@ -43,7 +43,7 @@
           <th>Аудио</th>
           <th>Тариф. секунд</th>
           <th>SpeechKit</th>
-          <th>DeepSeek</th>
+          <th>ИИ</th>
           <th>Итого</th>
         </tr>
       </thead>
@@ -96,14 +96,29 @@
       <div><dt>В пересчёте</dt><dd>{{ ((stt_price|float) * 4)|money }} / мин</dd></div>
       <div><dt>Курс USD</dt><dd>{{ usd_rub }} ₽</dd></div>
       <div><dt>Тарификация</dt><dd>минимум 15 с, дальше посекундно</dd></div>
-      <div><dt>DeepSeek</dt><dd>токены, peak / off-peak</dd></div>
+      <div><dt>YandexGPT</dt><dd>токены, ₽ по тарифу AI Studio</dd></div>
     </dl>
     <p class="settings-note">Цены Yandex и курс меняются в <a href="/settings#pricing">настройках</a>. Цены DeepSeek — из официального прайса.</p>
   </section>
 </div>
 
 <section class="card">
-  <div class="card-head"><h2>Цены DeepSeek</h2><span class="muted">USD за 1 млн токенов</span></div>
+  <div class="card-head"><h2>Цены YandexGPT</h2><span class="muted">₽ за 1000 токенов, ориентир AI Studio</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Модель</th><th>Вход</th><th>Выход</th></tr></thead>
+      <tbody>
+        {% for model, rates in yandex_pricing.items() %}
+        <tr><td><code>{{ model }}</code></td><td class="mono">{{ rates[0] }} ₽</td><td class="mono">{{ rates[1] }} ₽</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:12.5px;margin-top:10px">Оплата — в рублях через ваш аккаунт Yandex Cloud. Ставки ориентировочные, уточняйте в прайсе AI Studio.</p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Цены DeepSeek</h2><span class="muted">USD за 1 млн токенов · опционально</span></div>
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Модель</th><th>Вход (кэш)</th><th>Вход</th><th>Выход</th></tr></thead>

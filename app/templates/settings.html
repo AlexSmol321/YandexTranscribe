@@ -55,12 +55,64 @@
     </form>
   </section>
 
+  <section class="card settings-card" id="yandex-ai">
+    <div class="card-head">
+      <h2>YandexGPT</h2>
+      {% if ai_provider == 'yandex' and configured.ai %}<span class="badge badge-ok">используется</span>
+      {% elif configured.ai %}<span class="badge badge-soft">настроено</span>
+      {% else %}<span class="badge badge-err">не настроено</span>{% endif %}
+    </div>
+    <p class="card-sub">Онлайн-ИИ на моделях Яндекса. Оплата в рублях через Yandex Cloud — подходит для России. Можно использовать тот же API-ключ и каталог, что для SpeechKit.</p>
+    <form method="post" action="/settings/yandex-ai" id="yandex-ai-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field">
+        <span class="field-label">API-ключ</span>
+        <span class="input-wrap">
+          <input class="input" type="password" name="api_key" autocomplete="off"
+                 placeholder="{% if settings.yandex_ai_key %}{{ settings.yandex_ai_key }}{% elif settings.yandex_api_key %}ключ SpeechKit: {{ settings.yandex_api_key }}{% else %}AQVN…{% endif %}">
+          <button type="button" class="input-eye" data-toggle-password aria-label="Показать ключ">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </span>
+        <span class="field-hint">
+          {% if settings.yandex_ai_key %}Свой ключ сохранён: {{ settings.yandex_ai_key }}
+          {% elif settings.yandex_api_key %}Свой ключ не задан — используется ключ SpeechKit: {{ settings.yandex_api_key }}
+          {% else %}Нужна роль <code>ai.languageModels.user</code> у сервисного аккаунта.{% endif %}
+        </span>
+      </label>
+      <label class="field">
+        <span class="field-label">Folder ID</span>
+        <input class="input" type="text" name="folder_id" value="{{ settings.yandex_ai_folder }}"
+               placeholder="{{ settings.yandex_folder_id or 'b1g…' }}" autocomplete="off">
+        <span class="field-hint">{% if not settings.yandex_ai_folder and settings.yandex_folder_id %}Пусто — используется каталог SpeechKit.{% endif %}</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Модель</span>
+        <input class="input" type="text" name="model" value="{{ settings.yandex_ai_model }}" list="yandex-ai-models" autocomplete="off">
+        <datalist id="yandex-ai-models">
+          <option value="yandexgpt-lite/latest"></option>
+          <option value="yandexgpt/latest"></option>
+          <option value="yandexgpt-5-pro/latest"></option>
+        </datalist>
+        <span class="field-hint"><code>yandexgpt-lite</code> — дешёвая (~0,2 ₽/1К токенов), <code>yandexgpt</code> — Pro (~1,2 ₽/1К).</span>
+      </label>
+      {% if settings.yandex_ai_key %}
+      <label class="check"><input type="checkbox" name="clear_key" value="1"> Удалить отдельный ключ YandexGPT</label>
+      {% endif %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Сохранить и включить</button>
+        <button class="btn btn-secondary" type="button" data-test="yandex-ai" data-form="#yandex-ai-form">Проверить</button>
+        <span class="test-result" id="test-yandex-ai" hidden></span>
+      </div>
+    </form>
+  </section>
+
   <section class="card settings-card">
     <div class="card-head">
       <h2>DeepSeek</h2>
       {% if configured.deepseek %}<span class="badge badge-ok">подключено</span>{% else %}<span class="badge badge-err">не настроено</span>{% endif %}
     </div>
-    <p class="card-sub">ИИ-разбор расшифровок: краткое содержание, протокол встречи, задачи и ответы на вопросы. Новый API DeepSeek совместим с OpenAI.</p>
+    <p class="card-sub">Опционально: старый облачный провайдер. Для оплаты из России используйте YandexGPT. Сохранение этой карточки переключает ИИ на DeepSeek.</p>
     <form method="post" action="/settings/deepseek" id="deepseek-form">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label class="field">
@@ -187,12 +239,12 @@
           {% if local_ai.configured %}
           <form method="post" action="/settings/local-ai/disable">
             <input type="hidden" name="csrf" value="{{ csrf }}">
-            <button class="btn btn-secondary" type="submit">Вернуть облачный DeepSeek</button>
+            <button class="btn btn-secondary" type="submit">Выключить локальный ИИ</button>
           </form>
           {% endif %}
         </div>
         {% if local_ai.configured %}
-        <p class="field-hint" style="margin-top:10px">ИИ-кнопки используют <code>{{ local_ai.base_url }}</code>. Вернуть облако можно кнопкой выше или вручную в карточке DeepSeek.</p>
+        <p class="field-hint" style="margin-top:10px">ИИ-кнопки используют <code>{{ local_ai.base_url }}</code>. Кнопка выше выключает локальный ИИ и возвращает YandexGPT.</p>
         {% endif %}
       </div>
 
@@ -315,9 +367,10 @@
       </div>
     </form>
     <dl class="info-list" style="margin-top:16px">
-      <div><dt>deepseek-flash</dt><dd>$0,30 / $1,20 за 1М (вход / выход, peak)</dd></div>
-      <div><dt>deepseek-v4-pro</dt><dd>$1,32 / $3,96 за 1М (вход / выход, peak)</dd></div>
-      <div><dt>off-peak</dt><dd>вдвое дешевле, 01:00–10:00 UTC вне пиков</dd></div>
+      <div><dt>YandexGPT Lite</dt><dd>~0,2 ₽ / 1К токенов, оплата из РФ</dd></div>
+      <div><dt>YandexGPT Pro</dt><dd>~1,2 ₽ / 1К токенов</dd></div>
+      <div><dt>deepseek-flash</dt><dd>$0,30 / $1,20 за 1М (опционально)</dd></div>
+      <div><dt>off-peak DeepSeek</dt><dd>вдвое дешевле, 01:00–10:00 UTC вне пиков</dd></div>
     </dl>
   </section>
 

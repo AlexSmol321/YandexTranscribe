@@ -23,6 +23,13 @@ DEEPSEEK_PRICING: dict[str, dict[str, tuple[float, float]]] = {
     },
 }
 
+YANDEX_AI_RATES: dict[str, tuple[float, float]] = {
+    "yandexgpt-lite": (0.2, 0.2),       # ₽ за 1К входных / выходных токенов (ориентир)
+    "yandexgpt-5-lite": (0.2, 0.2),
+    "yandexgpt": (1.2, 1.2),
+    "yandexgpt-5-pro": (1.2, 1.2),
+}
+
 DEFAULT_STT_PER_15S = 0.1515   # ₽ за 15 секунд асинхронного распознавания v3, с НДС
 DEFAULT_USD_RUB = 83.0415      # курс ЦБ на 2026-12-02, меняется в настройках
 DEFAULT_MODEL = "deepseek-flash"
@@ -82,6 +89,22 @@ def deepseek_cost_usd(model: str, usage: dict | None, at: datetime | None = None
         },
         "tokens": tokens,
     }
+
+
+def yandex_model_name(model: str) -> str:
+    for part in str(model or "").split("/"):
+        if part.startswith(("yandexgpt", "llama", "qwen", "deepseek")):
+            return part
+    return (model or "yandexgpt-lite").split("/")[-1]
+
+
+def yandex_ai_cost_rub(model: str, usage: dict | None) -> float:
+    name = yandex_model_name(model)
+    rates = YANDEX_AI_RATES.get(name, YANDEX_AI_RATES["yandexgpt"])
+    tokens = token_breakdown(usage)
+    return round(
+        tokens["prompt"] / 1000 * rates[0] + tokens["completion"] / 1000 * rates[1], 6
+    )
 
 
 def stt_billed_seconds(chunk_lengths: list[float]) -> int:

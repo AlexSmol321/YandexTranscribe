@@ -74,14 +74,19 @@ def _chat_url(base_url: str) -> str:
     return base + "/chat/completions"
 
 
-def _request(url: str, key: str, payload: dict | None, timeout: int, method: str = "POST") -> tuple[int, dict]:
+def _is_yandex(base_url: str, model: str) -> bool:
+    return (model or "").startswith("gpt://") or "yandex" in (base_url or "").lower()
+
+
+def _request(url: str, key: str, payload: dict | None, timeout: int, method: str = "POST",
+             scheme: str = "Bearer") -> tuple[int, dict]:
     data = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(
         url,
         data=data,
         method=method,
         headers={
-            "Authorization": f"Bearer {key.strip()}",
+            "Authorization": f"{scheme} {key.strip()}",
             "Content-Type": "application/json",
             "Accept": "application/json",
         },
@@ -97,22 +102,27 @@ def _request(url: str, key: str, payload: dict | None, timeout: int, method: str
             parsed = {"error": {"message": body[:500]}}
         return exc.code, parsed
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise LlmError(f"DeepSeek недоступен: {exc}") from exc
+        raise LlmError(f"Сервис ИИ недоступен: {exc}") from exc
 
 
-def _error_text(status: int, payload: dict) -> str:
+def _error_text(status: int, payload: dict, yandex: bool = False) -> str:
     error = payload.get("error")
     if isinstance(error, dict):
         message = str(error.get("message") or "")
     else:
         message = str(payload.get("message") or payload.get("detail") or "")
     if status in (401, 403):
+        if yandex:
+            return ("Yandex AI отклонил ключ или у сервисного аккаунта нет роли "
+                    "ai.languageModels.user. Проверьте ключ и каталог.")
         return "DeepSeek отклонил API-ключ. Проверьте ключ в настройках."
     if status == 402:
         return "На балансе DeepSeek недостаточно средств."
     if status == 429:
-        return "DeepSeek ограничил частоту запросов, попробуйте ещё раз через минуту."
-    return f"Ошибка DeepSeek {status}: {message or 'без описания'}"
+        return ("Yandex AI ограничил частоту запросов, попробуйте через минуту."
+                if yandex else "DeepSeek ограничил частоту запросов, попробуйте через минуту.")
+    name = "Yandex AI" if yandex else "DeepSeek"
+    return f"Ошибка {name} {status}: {message or 'без описания'}"
 
 
 def chat(
@@ -125,13 +135,16 @@ def chat(
     max_tokens: int = 4096,
     timeout: int | None = None,
 ) -> dict:
+    yandex = _is_yandex(base_url, model)
     payload: dict = {
         "model": model or Config.DEEPSEEK_MODEL,
         "messages": messages,
-        "max_tokens": max_tokens,
+        "max_tokens": min(max_tokens, 2000) if yandex else max_tokens,
         "stream": False,
     }
-    if thinking:
+    if yandex:
+        payload["temperature"] = 0.2
+    elif thinking:
         payload["thinking"] = {"type": "enabled"}
         payload["reasoning_effort"] = "high"
     else:
@@ -140,28 +153,39 @@ def chat(
 
     last_error = ""
     for attempt in range(3):
-        status, body = _request(_chat_url(base_url), api_key, payload, timeout or Config.DEEPSEEK_TIMEOUT)
+        status, body = _request(_chat_url(base_url), api_key, payload, timeout or Config.DEEPSEEK_TIMEOUT,
+                                scheme="Api-Key" if yandex else "Bearer")
         if status == 200:
             choices = body.get("choices") or []
             if not choices:
-                raise LlmError("DeepSeek вернул пустой ответ.")
+                raise LlmError("Сервис ИИ вернул пустой ответ.")
             message = choices[0].get("message") or {}
             content = (message.get("content") or "").strip()
             if not content:
-                raise LlmError("DeepSeek вернул ответ без текста.")
+                raise LlmError("Сервис ИИ вернул ответ без текста.")
             served = str(body.get("model") or model)
             if len(served) > 80 or "/" in served or "\\" in served:
                 served = model
             return {"content": content, "model": served, "usage": body.get("usage") or {}}
-        last_error = _error_text(status, body)
+        last_error = _error_text(status, body, yandex=yandex)
         if status in (429, 500, 502, 503, 504) and attempt < 2:
             time.sleep(2 * (attempt + 1))
             continue
         raise LlmError(last_error)
-    raise LlmError(last_error or "DeepSeek не ответил.")
+    raise LlmError(last_error or "Сервис ИИ не ответил.")
 
 
 def test_connection(api_key: str, base_url: str, model: str) -> dict:
+    if _is_yandex(base_url, model):
+        try:
+            result = chat(
+                [{"role": "user", "content": "Ответь одним словом: привет"}],
+                api_key=api_key, base_url=base_url, model=model, max_tokens=20, timeout=60,
+            )
+            return {"ok": True, "message": f"Ключ принят, модель {model} отвечает.",
+                    "models": [model], "sample": result["content"][:80]}
+        except LlmError as exc:
+            return {"ok": False, "message": str(exc)}
     base = (base_url or Config.DEEPSEEK_BASE_URL).rstrip("/")
     status, body = _request(base + "/models", api_key, None, timeout=30, method="GET")
     if status == 200:

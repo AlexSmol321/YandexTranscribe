@@ -17,15 +17,15 @@
   {% endif %}
 </div>
 
-{% if local_mode and user.role == 'admin' and (not configured.yandex or not configured.deepseek) %}
+{% if local_mode and user.role == 'admin' and (not configured.yandex or not configured.ai) %}
 <div class="alert alert-warn onboarding">
   <div>
     {% if stt_provider == 'local' %}
     <strong>Локальное распознавание включено.</strong>
-    Модель Tiny уже в комплекте — можно загружать запись без ключей. Для облака добавьте ключ Yandex, для ИИ — DeepSeek.
+    Модель Tiny уже в комплекте — можно загружать запись без ключей. Для облака добавьте ключ Yandex, для ИИ — YandexGPT.
     {% else %}
     <strong>Первый запуск.</strong>
-    Осталось подключить ключи Yandex и DeepSeek — инструкция займёт пару минут.
+    Осталось подключить ключи Yandex — для SpeechKit и YandexGPT. Инструкция займёт пару минут.
     {% endif %}
   </div>
   <div class="onboarding-actions">
@@ -70,6 +70,10 @@
         <svg viewBox="0 0 24 24" class="btn-icon" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Распознать
       </button>
+    </div>
+
+    <div class="upload-sample">
+      Нет записи? <a href="/download/sample">Скачайте тестовую встречу</a> (1:19, 500 КБ) и загрузите её — так удобно сравнить распознавание.
     </div>
 
     <div class="upload-progress" id="upload-progress" hidden>

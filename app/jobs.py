@@ -264,39 +264,76 @@ def stop_worker() -> None:
 # ------------------------------------------------------------------ ИИ
 
 def run_ai(job: dict, action: str, prompt: str) -> dict:
-    from .settings_store import deepseek_credentials
+    from .settings_store import ai_provider, deepseek_credentials, yandex_ai_credentials
+    from .settings_store import pricing as pricing_settings
 
-    api_key, base_url, model, thinking = deepseek_credentials()
-    local = local_ai.is_managed_url(base_url)
-    if local:
+    provider = ai_provider()
+    local = provider == "local"
+    if provider == "yandex":
+        api_key, folder, short_model = yandex_ai_credentials()
+        if not api_key or not folder:
+            raise llm.LlmError(
+                "YandexGPT не настроен: добавьте API-ключ и Folder ID в «Настройки → Yandex AI»"
+            )
+        base_url = "https://ai.api.cloud.yandex.net/v1"
+        model = f"gpt://{folder}/{short_model}"
+        thinking = False
+        display_model = short_model
+        max_chars = 24000
+    elif provider == "local":
+        api_key, base_url, model, thinking = "local", "http://127.0.0.1:11435/v1", "local", False
         try:
             local_ai.ensure_server()
         except Exception as exc:  # noqa: BLE001
             raise llm.LlmError(f"Локальный ИИ не запустился: {exc}") from exc
-    if not api_key:
-        raise llm.LlmError("Не задан API-ключ DeepSeek — откройте «Настройки» и сохраните ключ")
+        display_model = "local"
+        max_chars = 12000
+    else:
+        api_key, base_url, model, thinking = deepseek_credentials()
+        if not api_key:
+            raise llm.LlmError("Не задан API-ключ DeepSeek — откройте «Настройки» и сохраните ключ")
+        if local_ai.is_managed_url(base_url):
+            try:
+                local_ai.ensure_server()
+            except Exception as exc:  # noqa: BLE001
+                raise llm.LlmError(f"Локальный ИИ не запустился: {exc}") from exc
+            local = True
+            display_model = "local"
+            max_chars = 12000
+        else:
+            display_model = model
+            max_chars = None
 
     started = time.time()
     result = llm.run_action(
         action, job.get("transcript") or "", api_key=api_key, base_url=base_url,
-        model=model, thinking=thinking, prompt=prompt,
-        max_chars=12000 if local else None,
+        model=model, thinking=thinking, prompt=prompt, max_chars=max_chars,
     )
     elapsed = int((time.time() - started) * 1000)
 
-    from .settings_store import pricing as pricing_settings
-    _, usd_rub = pricing_settings()
-    calc = pricing.deepseek_cost_usd(result["model"], result.get("usage"), datetime.now(timezone.utc))
-    cost_rub = 0.0 if local else pricing.usd_to_rub(calc["usd"], usd_rub)
-    tokens = calc["tokens"]
+    tokens = pricing.token_breakdown(result.get("usage"))
+    if provider == "yandex":
+        cost_rub = pricing.yandex_ai_cost_rub(display_model, result.get("usage"))
+        cost_usd = 0.0
+        peak = False
+    elif local:
+        cost_rub = 0.0
+        cost_usd = 0.0
+        peak = False
+    else:
+        _, usd_rub = pricing_settings()
+        calc = pricing.deepseek_cost_usd(result["model"], result.get("usage"), datetime.now(timezone.utc))
+        cost_usd = calc["usd"]
+        cost_rub = pricing.usd_to_rub(cost_usd, usd_rub)
+        peak = calc["peak"]
 
     run_id = new_id()
     execute(
         "INSERT INTO ai_runs (id, job_id, action, prompt, result, error, model, "
         "prompt_tokens, completion_tokens, cached_tokens, cost_usd, cost_rub, created_at, duration_ms) "
         "VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?)",
-        (run_id, job["id"], action, prompt or "", result["content"], result["model"],
-         tokens["prompt"], tokens["completion"], tokens["cached"], calc["usd"], cost_rub,
+        (run_id, job["id"], action, prompt or "", result["content"], display_model,
+         tokens["prompt"], tokens["completion"], tokens["cached"], cost_usd, cost_rub,
          utcnow(), elapsed),
     )
     execute(
@@ -307,12 +344,13 @@ def run_ai(job: dict, action: str, prompt: str) -> dict:
         "id": run_id,
         "action": action,
         "content": result["content"],
-        "model": result["model"],
+        "model": display_model,
         "usage": result.get("usage") or {},
         "tokens": tokens,
-        "cost_usd": calc["usd"],
+        "cost_usd": cost_usd,
         "cost_rub": cost_rub,
-        "peak": calc["peak"],
+        "peak": peak,
+        "provider": provider,
         "duration_ms": elapsed,
     }
 

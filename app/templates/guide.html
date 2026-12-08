@@ -23,7 +23,7 @@
     <li>Запустить <code>Transcribe.exe</code> — откроется браузер.</li>
     <li>Войти: <code>demo</code> / <code>demo2026</code>.</li>
     <li>Вставить ключ Yandex SpeechKit и Folder ID.</li>
-    <li>Вставить ключ DeepSeek.</li>
+    <li>Проверить YandexGPT — обычно тот же ключ и каталог.</li>
     <li>Загрузить аудио или видео.</li>
     <li>Хотите офлайн — скачайте модели в «Настройках» (разделы 9–10).</li>
   </ol>
@@ -74,19 +74,19 @@
 
   <section class="card guide-card guide-wide">
     <span class="guide-num">4</span>
-    <h2>Ключ DeepSeek</h2>
+    <h2>YandexGPT — ИИ-разбор</h2>
     <div class="guide-two">
       <div>
         <ol>
-          <li>Откройте <code>platform.deepseek.com</code> и создайте API-ключ.</li>
-          <li>В приложении: «Настройки → DeepSeek».</li>
-          <li>Вставьте ключ, оставьте базовый URL <code>https://api.deepseek.com</code>.</li>
-          <li>Выберите модель: <code>deepseek-flash</code> (быстрее) или <code>deepseek-v4-pro</code> (качественнее).</li>
-          <li>Нажмите «Проверить ключ», затем «Сохранить».</li>
+          <li>Для ИИ используется YandexGPT. Тот же API-ключ и каталог, что для SpeechKit, обычно подходят — тогда отдельно вводить ничего не нужно.</li>
+          <li>Убедитесь, что у сервисного аккаунта есть роль <code>ai.languageModels.user</code>.</li>
+          <li>Если ключ или каталог другие: «Настройки → YandexGPT», вставьте ключ и Folder ID.</li>
+          <li>Модель: <code>yandexgpt-lite/latest</code> — дешёвая и быстрая, <code>yandexgpt/latest</code> — качественнее.</li>
+          <li>«Проверить» → «Сохранить и включить».</li>
         </ol>
-        <p class="guide-tip">Без ключа DeepSeek расшифровка работает, но кнопки «Краткое содержание», «Протокол встречи», «Задачи» и вопросы будут недоступны.</p>
+        <p class="guide-tip">Оплата — в рублях через ваш аккаунт Yandex Cloud. DeepSeek остаётся опциональной карточкой и для оплаты из РФ не нужен.</p>
       </div>
-      <img src="/static/guide/deepseek.png" alt="Настройки DeepSeek" loading="lazy">
+      <img src="/static/guide/yandex-ai.png" alt="Настройки YandexGPT" loading="lazy">
     </div>
   </section>
 
@@ -100,6 +100,7 @@
     </ol>
     <p>Поддерживаются MP3, WAV, M4A, OGG/Opus, FLAC, MP4, MOV, MKV, WEBM — до 500 МБ и 4 часов.</p>
     <p>Результат можно скачать как TXT, SRT или JSON.</p>
+    <p>Нет записи? На главной есть <a href="/download/sample">тестовая встреча 1:19</a> — скачайте и загрузите её.</p>
   </section>
 
   <section class="card guide-card">
@@ -159,7 +160,7 @@
       <li>Выберите модель: Qwen 1.5B (1,1 ГБ, быстрее) или Qwen 3B (2,0 ГБ, качественнее).</li>
       <li>Нажмите «Скачать и включить»: скачается движок (~25 МБ) и модель.</li>
       <li>После запуска кнопки «Краткое содержание», «Протокол», «Задачи» и вопросы работают локально, стоимость — 0 ₽.</li>
-      <li>Вернуть облачный DeepSeek: кнопка «Вернуть облачный DeepSeek» в настройках.</li>
+      <li>Выключить локальный ИИ: кнопка «Выключить локальный ИИ» в настройках.</li>
     </ol>
     <p class="guide-tip">Qwen 3B лучше понимает русский, но требует желательно 8 ГБ ОЗУ; 1.5B хватит для 4–8 ГБ. На CPU ответ занимает от десятков секунд до нескольких минут. Локальный ИИ обрабатывает до ~12 тыс. символов за раз, длинные расшифровки — частями.</p>
     </div>
@@ -173,7 +174,7 @@
     <h2>Если что-то не работает</h2>
     <ul>
       <li><strong>«Yandex отклонил ключ»</strong> — проверьте API-ключ и роль <code>ai.speechkit-stt.user</code>.</li>
-      <li><strong>«Не задан ключ DeepSeek»</strong> — вставьте ключ в настройках и сохраните.</li>
+      <li><strong>«YandexGPT не настроен»</strong> — проверьте ключ и Folder ID в настройках.</li>
       <li><strong>Браузер не открылся</strong> — откройте вручную <code>http://127.0.0.1:8765</code>.</li>
       <li><strong>Порт занят</strong> — закройте лишнее окно приложения или задайте переменную <code>TRANSCRIBE_PORT</code>.</li>
       <li><strong>Подробности ошибки</strong> — в файле <code>data\logs\transcribe.log</code>.</li>

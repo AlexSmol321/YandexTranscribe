@@ -1,6 +1,6 @@
-# Ключи Yandex SpeechKit и DeepSeek
+# Ключи Yandex SpeechKit, YandexGPT и DeepSeek
 
-Оба ключа вводятся в интерфейсе: **Настройки → Yandex SpeechKit / DeepSeek**.
+Ключи вводятся в интерфейсе: **Настройки → Yandex SpeechKit / YandexGPT**.
 Значения шифруются ключом, производным от `SECRET_KEY`, лежат в SQLite (`settings`)
 и наружу отдаются только маской `••••1234`.
 
@@ -16,25 +16,37 @@
 5. Нажмите «Проверить ключ»: сервис распознает короткий сигнал через v3 и ответит
    «Ключ принят, SpeechKit v3 отвечает».
 
-Для проверки тем же ключом можно распознать короткий файл:
+## YandexGPT (основной онлайн-ИИ)
 
-```bash
-curl -s -X POST https://stt.api.cloud.yandex.net/stt/v3/recognizeFileAsync \
-  -H "Authorization: Api-Key <key>" -H "Content-Type: application/json" \
-  -d '{"content":"<base64 ogg opus>","recognitionModel":{"model":"general",
-       "audioFormat":{"containerAudio":{"containerAudioType":"OGG_OPUS"}},
-       "textNormalization":{"textNormalization":"TEXT_NORMALIZATION_ENABLED","literatureText":true}}}'
-```
+Для ИИ-разбора используется Yandex AI Studio. Можно взять тот же сервисный аккаунт
+и API-ключ, что для SpeechKit, — тогда отдельный ключ не нужен.
 
-## DeepSeek
+1. Выдайте сервисному аккаунту роль `ai.languageModels.user`.
+2. В «Настройках → YandexGPT» укажите ключ и Folder ID. Если оставить поля пустыми,
+   будут использованы ключ и каталог SpeechKit.
+3. Модель: `yandexgpt-lite/latest` (дешёвая, ~0,2 ₽ / 1К токенов) или
+   `yandexgpt/latest` (Pro, ~1,2 ₽ / 1К).
+4. Нажмите «Проверить» → «Сохранить и включить».
 
-1. Создайте ключ на https://platform.deepseek.com (раздел API keys).
-2. Вставьте его в «Настройки → DeepSeek».
-3. Модели: `deepseek-flash` (V4.1 Flash, быстрая) или `deepseek-v4-pro` (максимум качества).
-4. «Режим размышления» включает thinking — медленнее и дороже, нужен для сложных разборов.
+Запросы идут на `https://ai.api.cloud.yandex.net/v1/chat/completions`
+с заголовком `Authorization: Api-Key <key>`; модель задаётся как
+`gpt://<folder_id>/yandexgpt-lite/latest`.
 
-Проверка: кнопка «Проверить ключ» запрашивает список моделей и, если шлюз его не отдаёт,
-делает минимальный chat-запрос.
+Оплата — в рублях через аккаунт Yandex Cloud. Ставки в интерфейсе ориентировочные,
+точные — в прайсе AI Studio.
+
+## DeepSeek (опционально)
+
+1. Создайте ключ на https://platform.deepseek.com.
+2. Вставьте его в «Настройки → DeepSeek» — сохранение переключит ИИ на DeepSeek.
+3. Модели: `deepseek-flash` или `deepseek-v4-pro`.
+4. Для оплаты из России не требуется: используйте YandexGPT или локальный ИИ.
+
+## Локальный ИИ (Windows, без ключей)
+
+«Настройки → Локальный ИИ» скачивает llama.cpp и Qwen, запускает сервер на
+`127.0.0.1:11435` и переключает ИИ на него. Интернет нужен только для скачивания;
+стоимость — 0 ₽. Кнопка «Выключить локальный ИИ» возвращает YandexGPT.
 
 ## Ротация
 

@@ -102,3 +102,9 @@ def test_local_ai_managed_url():
     assert local_ai.is_managed_url("http://localhost:11435")
     assert not local_ai.is_managed_url("https://api.deepseek.com")
     assert not local_ai.is_managed_url("http://127.0.0.1:11434/v1")
+
+
+def test_yandex_ai_cost_rub():
+    usage = {"prompt_tokens": 1000, "completion_tokens": 500}
+    assert pricing.yandex_ai_cost_rub("yandexgpt-lite/latest", usage) == 0.3
+    assert pricing.yandex_ai_cost_rub("yandexgpt-5-pro/latest", usage) == 1.8
