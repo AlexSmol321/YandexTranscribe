@@ -296,6 +296,13 @@ def logout(request: Request, csrf: str = Form("")):
     return response
 
 
+# ------------------------------------------------------------------ инструкция
+
+@app.get("/guide", response_class=HTMLResponse)
+def guide_page(request: Request):
+    return templates.TemplateResponse(request, "guide.html", ctx(request))
+
+
 # ------------------------------------------------------------------ дистрибутив
 
 @app.get("/download", response_class=HTMLResponse)

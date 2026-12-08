@@ -91,6 +91,7 @@ def main() -> int:
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
     data = data_dir(root)
+    first_run = not (data / "app.db").exists()
     os.environ["DATA_DIR"] = str(data)
     os.environ.setdefault("SECRET_KEY", ensure_secret(data))
     os.environ.setdefault("ADMIN_LOGIN", "demo")
@@ -140,8 +141,9 @@ def main() -> int:
     print("  пока идёт распознавание. Остановка — Ctrl+C.")
     print()
 
+    open_url = url + "/guide" if first_run else url
     if os.environ.get("TRANSCRIBE_NO_BROWSER") != "1":
-        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+        threading.Timer(1.5, lambda: webbrowser.open(open_url)).start()
 
     try:
         import uvicorn

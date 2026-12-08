@@ -40,7 +40,9 @@ DeepSeek — в краткое содержание, протокол встре
 Портативный дистрибутив для ноутбука лежит на демо-сайте: **[/download](https://transcribe.slscustom.ru/download)**
 (технический адрес — `https://transcribe.178-72-151-232.sslip.io/download`).
 ZIP с `Transcribe.exe`, Python и ffmpeg (около 100 МБ): распаковать, запустить,
-браузер откроется на `http://127.0.0.1:8765`. Подробности — [docs/WINDOWS.md](docs/WINDOWS.md).
+браузер откроется на `http://127.0.0.1:8765`. При первом запуске открывается
+встроенная инструкция `/guide`; она же доступна из меню «Помощь» и из ZIP
+(`README-WINDOWS.txt`). Подробности — [docs/WINDOWS.md](docs/WINDOWS.md).
 
 ![Скачать для Windows](docs/screens/download.png)
 

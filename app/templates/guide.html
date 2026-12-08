@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Инструкция · Транскрибация{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Инструкция</h1>
+    <p class="page-sub">От установки до первой расшифровки — примерно пять минут.</p>
+  </div>
+  <div class="guide-actions">
+    {% if user %}
+    <a class="btn btn-secondary btn-sm" href="/settings">Настройки</a>
+    <a class="btn btn-ghost btn-sm" href="/">К записям</a>
+    {% else %}
+    <a class="btn btn-primary btn-sm" href="/login">Войти</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="guide-checklist card">
+  <strong>Быстрый старт</strong>
+  <ol>
+    <li>Запустить <code>Transcribe.exe</code> — откроется браузер.</li>
+    <li>Войти: <code>demo</code> / <code>demo2026</code>.</li>
+    <li>Вставить ключ Yandex SpeechKit и Folder ID.</li>
+    <li>Вставить ключ DeepSeek.</li>
+    <li>Загрузить аудио или видео.</li>
+  </ol>
+</div>
+
+<div class="guide-grid">
+  <section class="card guide-card">
+    <span class="guide-num">1</span>
+    <h2>Запуск</h2>
+    <p>Распакуйте ZIP в любую папку, например <code>C:\Transcribe</code>, и запустите <code>Transcribe.exe</code>.</p>
+    <ul>
+      <li>Python и ffmpeg уже внутри — устанавливать ничего не нужно.</li>
+      <li>Браузер откроется сам на <code>http://127.0.0.1:8765</code>.</li>
+      <li>Чёрное окно закрывать нельзя, пока идёт распознавание. Остановка — Ctrl+C.</li>
+      <li>SmartScreen: «Подробнее» → «Выполнить всё равно».</li>
+    </ul>
+    <p class="guide-tip">Данные, ключи и аудио лежат в папке <code>data</code> рядом с exe. Для переноса на другой ноутбук скопируйте папку целиком.</p>
+  </section>
+
+  <section class="card guide-card">
+    <span class="guide-num">2</span>
+    <h2>Вход</h2>
+    <p>Логин <code>demo</code>, пароль <code>demo2026</code>. Это администратор: ему доступны настройки и пользователи.</p>
+    <ul>
+      <li>Смените пароль: «Настройки → Пользователи → Сменить».</li>
+      <li>Добавьте отдельного пользователя, если за ноутбуком работают несколько человек.</li>
+      <li>Обычный пользователь видит только свои записи и не видит ключи.</li>
+    </ul>
+  </section>
+
+  <section class="card guide-card guide-wide">
+    <span class="guide-num">3</span>
+    <h2>Ключ Yandex SpeechKit</h2>
+    <div class="guide-two">
+      <div>
+        <ol>
+          <li>В Yandex Cloud создайте сервисный аккаунт в каталоге, где включён SpeechKit.</li>
+          <li>Выдайте ему роль <code>ai.speechkit-stt.user</code>.</li>
+          <li>Создайте API-ключ этого аккаунта и скопируйте его.</li>
+          <li>В приложении откройте «Настройки → Yandex SpeechKit».</li>
+          <li>Вставьте ключ и Folder ID каталога, нажмите «Проверить ключ», затем «Сохранить».</li>
+        </ol>
+        <p class="guide-tip">Проверка отправляет короткий тестовый сигнал в SpeechKit. Сообщение «Ключ принят» означает, что всё настроено.</p>
+      </div>
+      <img src="/static/guide/yandex.png" alt="Настройки Yandex SpeechKit" loading="lazy">
+    </div>
+  </section>
+
+  <section class="card guide-card guide-wide">
+    <span class="guide-num">4</span>
+    <h2>Ключ DeepSeek</h2>
+    <div class="guide-two">
+      <div>
+        <ol>
+          <li>Откройте <code>platform.deepseek.com</code> и создайте API-ключ.</li>
+          <li>В приложении: «Настройки → DeepSeek».</li>
+          <li>Вставьте ключ, оставьте базовый URL <code>https://api.deepseek.com</code>.</li>
+          <li>Выберите модель: <code>deepseek-flash</code> (быстрее) или <code>deepseek-v4-pro</code> (качественнее).</li>
+          <li>Нажмите «Проверить ключ», затем «Сохранить».</li>
+        </ol>
+        <p class="guide-tip">Без ключа DeepSeek расшифровка работает, но кнопки «Краткое содержание», «Протокол встречи», «Задачи» и вопросы будут недоступны.</p>
+      </div>
+      <img src="/static/guide/deepseek.png" alt="Настройки DeepSeek" loading="lazy">
+    </div>
+  </section>
+
+  <section class="card guide-card">
+    <span class="guide-num">5</span>
+    <h2>Расшифровка</h2>
+    <ol>
+      <li>Перетащите файл в зону загрузки или нажмите «Выбрать файл».</li>
+      <li>Выберите язык записи (по умолчанию русский).</li>
+      <li>Нажмите «Распознать» и дождитесь статуса «Готово».</li>
+    </ol>
+    <p>Поддерживаются MP3, WAV, M4A, OGG/Opus, FLAC, MP4, MOV, MKV, WEBM — до 500 МБ и 4 часов.</p>
+    <p>Результат можно скачать как TXT, SRT или JSON.</p>
+  </section>
+
+  <section class="card guide-card">
+    <span class="guide-num">6</span>
+    <h2>Прослушивание</h2>
+    <p>В карточке записи есть плеер, а расшифровка разбита на предложения.</p>
+    <ul>
+      <li>Клик по предложению — плеер перематывает на его начало и играет.</li>
+      <li>Текущее предложение подсвечивается.</li>
+      <li>Кнопка «Время» показывает таймкод каждого предложения.</li>
+    </ul>
+    <img src="/static/guide/player.png" alt="Плеер и перемотка по тексту" loading="lazy">
+  </section>
+
+  <section class="card guide-card">
+    <span class="guide-num">7</span>
+    <h2>Данные и обновление</h2>
+    <ul>
+      <li>Всё хранится локально в папке <code>data</code>: база, ключи, аудио, журналы.</li>
+      <li>Резервная копия — просто копия папки <code>data</code>.</li>
+      <li>Обновление: замените папку программы, папку <code>data</code> сохраните.</li>
+      <li>Удаление записи удаляет и её аудио.</li>
+    </ul>
+  </section>
+
+  <section class="card guide-card">
+    <span class="guide-num">8</span>
+    <h2>Если что-то не работает</h2>
+    <ul>
+      <li><strong>«Yandex отклонил ключ»</strong> — проверьте API-ключ и роль <code>ai.speechkit-stt.user</code>.</li>
+      <li><strong>«Не задан ключ DeepSeek»</strong> — вставьте ключ в настройках и сохраните.</li>
+      <li><strong>Браузер не открылся</strong> — откройте вручную <code>http://127.0.0.1:8765</code>.</li>
+      <li><strong>Порт занят</strong> — закройте лишнее окно приложения или задайте переменную <code>TRANSCRIBE_PORT</code>.</li>
+      <li><strong>Подробности ошибки</strong> — в файле <code>data\logs\transcribe.log</code>.</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

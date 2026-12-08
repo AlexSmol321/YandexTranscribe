@@ -38,6 +38,7 @@
       </a>
       <nav class="nav">
         <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}">Записи</a>
+        <a href="/guide" class="nav-link nav-help {% if request.url.path == '/guide' %}active{% endif %}">Помощь</a>
         {% if user.role == 'admin' %}
         <a href="/billing" class="nav-link {% if request.url.path.startswith('/billing') %}active{% endif %}">Расходы</a>
         <a href="/settings" class="nav-link {% if request.url.path.startswith('/settings') %}active{% endif %}">Настройки</a>
@@ -68,7 +69,7 @@
 
   {% if user %}
   <footer class="footer">
-    <span>Транскрибация · Yandex SpeechKit + DeepSeek{% if not local_mode %} · <a href="/download">Windows-версия</a>{% endif %}</span>
+    <span>Транскрибация · Yandex SpeechKit + DeepSeek · <a href="/guide">Инструкция</a>{% if not local_mode %} · <a href="/download">Windows-версия</a>{% endif %}</span>
     <span class="footer-dim">v{{ version }}</span>
   </footer>
   {% endif %}

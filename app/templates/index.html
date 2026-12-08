@@ -17,7 +17,20 @@
   {% endif %}
 </div>
 
-{% if user.role == 'admin' and not configured.yandex %}
+{% if local_mode and user.role == 'admin' and (not configured.yandex or not configured.deepseek) %}
+<div class="alert alert-warn onboarding">
+  <div>
+    <strong>Первый запуск.</strong>
+    Осталось подключить ключи Yandex и DeepSeek — инструкция займёт пару минут.
+  </div>
+  <div class="onboarding-actions">
+    <a class="btn btn-primary btn-sm" href="/guide">Открыть инструкцию</a>
+    <a class="btn btn-secondary btn-sm" href="/settings">Настройки</a>
+  </div>
+</div>
+{% endif %}
+
+{% if user.role == 'admin' and not configured.yandex and not local_mode %}
 <div class="alert alert-warn">
   <strong>SpeechKit не подключён.</strong> Добавьте API-ключ Yandex в <a href="/settings">настройках</a> — без него распознавание не запустится.
 </div>

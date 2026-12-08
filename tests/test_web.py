@@ -164,3 +164,13 @@ def test_audio_stream(client):
     finally:
         execute("DELETE FROM jobs WHERE id = ?", (job_id,))
         path.unlink(missing_ok=True)
+
+
+def test_guide_page(client):
+    page = client.get("/guide")
+    assert page.status_code == 200
+    assert "Ключ Yandex SpeechKit" in page.text
+    assert "/static/guide/yandex.png" in page.text
+    image = client.get("/static/guide/yandex.png")
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
