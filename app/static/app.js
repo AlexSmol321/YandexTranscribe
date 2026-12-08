@@ -544,5 +544,76 @@
     });
   });
 
+
+  // ------------------------------------------------------------ офлайн-модель
+  const offlineBox = $("#offline-box");
+  if (offlineBox) {
+    const offlineBar = $("#offline-bar");
+    const offlineText = $("#offline-text");
+    const offlinePct = $("#offline-pct");
+    const offlineButton = $("[data-offline-download]");
+
+    const renderOffline = (state) => {
+      if (!state) return;
+      const percent = Number(state.percent || 0);
+      if (offlineBar) offlineBar.style.width = percent + "%";
+      if (offlinePct) offlinePct.textContent = percent + "%";
+      if (offlineText) {
+        if (state.state === "downloading") {
+          const done = Math.round((state.received || 0) / 1048576);
+          const total = Math.round((state.total || 0) / 1048576);
+          offlineText.textContent = "Загрузка модели " + state.model + "… " + done + " из " + total + " МБ";
+        } else if (state.state === "error") {
+          offlineText.textContent = state.error || "Ошибка загрузки";
+        } else if (state.state === "ready") {
+          offlineText.textContent = "Модель " + state.model + " скачана и включена";
+        } else if (state.installed && state.installed.length) {
+          offlineText.textContent = "Скачаны: " + state.installed.join(", ");
+        } else {
+          offlineText.textContent = "Модель ещё не скачана";
+        }
+      }
+      if (offlineButton) offlineButton.disabled = state.state === "downloading" || !state.binary;
+    };
+
+    const pollOffline = async () => {
+      try {
+        const response = await fetch("/api/offline/status", { headers: { Accept: "application/json" } });
+        if (!response.ok) return;
+        const state = await response.json();
+        renderOffline(state);
+        if (state.state === "downloading") setTimeout(pollOffline, 1200);
+        else if (state.state === "ready") setTimeout(() => window.location.reload(), 700);
+      } catch (err) {
+        setTimeout(pollOffline, 2000);
+      }
+    };
+
+    if (offlineBox.dataset.state === "downloading") pollOffline();
+
+    if (offlineButton) {
+      offlineButton.addEventListener("click", async () => {
+        const select = $("#offline-model");
+        const model = select ? select.value : "";
+        offlineButton.disabled = true;
+        if (offlineText) offlineText.textContent = "Начинаем загрузку…";
+        try {
+          const response = await fetch("/api/offline/download", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+            body: JSON.stringify({ model }),
+          });
+          const state = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(state.error || "Не удалось начать загрузку");
+          renderOffline(state);
+          pollOffline();
+        } catch (err) {
+          if (offlineText) offlineText.textContent = err.message;
+          offlineButton.disabled = false;
+        }
+      });
+    }
+  }
+
   renderAllMarkdown();
 })();

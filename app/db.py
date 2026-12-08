@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     stt_billed  INTEGER NOT NULL DEFAULT 0,
     stt_cost    REAL NOT NULL DEFAULT 0,
     llm_cost    REAL NOT NULL DEFAULT 0,
+    engine      TEXT NOT NULL DEFAULT 'yandex',
     error       TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL,
@@ -128,6 +129,7 @@ def init_db() -> None:
         _ensure_column(conn, "jobs", "stt_billed", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "jobs", "stt_cost", "REAL NOT NULL DEFAULT 0")
         _ensure_column(conn, "jobs", "llm_cost", "REAL NOT NULL DEFAULT 0")
+        _ensure_column(conn, "jobs", "engine", "TEXT NOT NULL DEFAULT 'yandex'")
         _ensure_column(conn, "ai_runs", "prompt_tokens", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "ai_runs", "completion_tokens", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "ai_runs", "cached_tokens", "INTEGER NOT NULL DEFAULT 0")

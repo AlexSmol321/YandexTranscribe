@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import llm, media, pricing, stt
+from . import llm, local_stt, media, offline, pricing, stt
 from .config import Config
 from .db import execute, get_db, query_all, query_one, utcnow
 
@@ -129,29 +129,51 @@ def _process(job_id: str) -> None:
             raise RuntimeError(f"запись длиннее {Config.MAX_DURATION_MIN} минут — уменьшите файл")
         update_job(job_id, duration=round(duration, 2))
 
-        api_key, folder_id, auth_type = _yandex()
-        if not api_key:
-            raise RuntimeError("Не задан API-ключ Yandex — откройте «Настройки» и сохраните ключ")
+        from .settings_store import get_setting
+        from .settings_store import pricing as pricing_settings
+        provider = (get_setting("stt_provider") or "yandex").lower()
+        local = provider == "local"
+        engine = "local" if local else "yandex"
+        update_job(job_id, engine=engine)
 
-        update_job(job_id, stage="Готовим аудио", progress=6)
         last_update = [0.0]
+        stage_text = "Распознаём локально (Whisper)" if local else "Распознаём речь"
 
         def progress(percent: int) -> None:
             now = time.time()
             if now - last_update[0] < 0.6:
                 return
             last_update[0] = now
-            update_job(job_id, progress=max(6, min(95, percent)), stage="Распознаём речь")
+            value = 10 + int(max(0, min(100, percent)) * 0.82) if local else min(95, percent)
+            update_job(job_id, progress=max(6, value), stage=stage_text)
 
-        result = stt.transcribe_file(
-            source, duration, job["language"], api_key, folder_id, auth_type,
-            progress_cb=progress,
-        )
+        if local:
+            model = get_setting("local_model") or offline.DEFAULT_MODEL
+            if not offline.model_ready(model):
+                raise RuntimeError(
+                    "Локальная модель не скачана — откройте «Настройки → Офлайн-распознавание»"
+                )
+            update_job(job_id, stage="Распознаём локально (Whisper)", progress=10)
+            result = local_stt.transcribe(
+                source, duration, job["language"], model, progress_cb=progress,
+            )
+            billed, stt_cost = 0, 0.0
+        else:
+            api_key, folder_id, auth_type = _yandex()
+            if not api_key:
+                raise RuntimeError("Не задан API-ключ Yandex — откройте «Настройки» и сохраните ключ")
+            update_job(job_id, stage="Готовим аудио", progress=6)
+            result = stt.transcribe_file(
+                source, duration, job["language"], api_key, folder_id, auth_type,
+                progress_cb=progress,
+            )
+            billed = result.get("billed_seconds") or pricing.stt_billed_seconds([duration])
+            stt_price, _ = pricing_settings()
+            stt_cost = pricing.stt_cost_rub(billed, stt_price)
+
         segments = [s for s in result["segments"] if s.get("text")]
         if not segments and not result.get("text"):
-            raise RuntimeError("SpeechKit не распознал речь в записи")
-
-        billed = result.get("billed_seconds") or pricing.stt_billed_seconds([duration])
+            raise RuntimeError("Речь в записи не распознана")
         transcript = result.get("text") or build_transcript(segments)
 
         update_job(job_id, stage="Готовим аудио для прослушивания", progress=96)
@@ -160,12 +182,10 @@ def _process(job_id: str) -> None:
         except Exception as exc:  # noqa: BLE001 — без плеера запись всё равно полезна
             log.warning("playback audio failed for %s: %s", job_id, exc)
 
-        from .settings_store import pricing as pricing_settings
-        stt_price, _ = pricing_settings()
         update_job(
-            job_id, status="done", stage="Готово", progress=100,
+            job_id, status="done", stage="Готово", progress=100, engine=engine,
             transcript=transcript, segments=json.dumps(segments, ensure_ascii=False),
-            stt_billed=billed, stt_cost=pricing.stt_cost_rub(billed, stt_price),
+            stt_billed=billed, stt_cost=stt_cost,
             finished_at=utcnow(),
         )
         log.info("job %s done: %.1f s, %d segments", job_id, duration, len(segments))

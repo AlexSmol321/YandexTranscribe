@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import jobs, llm, media, pricing, stt
+from . import jobs, llm, media, offline, pricing, stt
 from .config import BASE_DIR, LANGUAGES, Config
 from .db import execute, init_db, query_all, query_one, utcnow
 from .security import SlidingWindowLimiter, hash_password, login_limiter, make_session, read_session, verify_password
@@ -508,6 +508,7 @@ def job_status(request: Request, job_id: str):
         "progress": job["progress"],
         "error": job["error"],
         "duration": job["duration"],
+        "engine": job.get("engine") or "yandex",
         "segments": len(job.get("segments_list") or []),
     }
 
@@ -680,6 +681,10 @@ def settings_page(request: Request):
             data_dir=str(Config.DATA_DIR),
             dist=dist_info(),
             max_dist_mb=Config.MAX_DIST_MB,
+            offline=offline.status(),
+            offline_models=offline.MODELS,
+            stt_provider=get_setting("stt_provider") or "yandex",
+            local_model=get_setting("local_model") or offline.DEFAULT_MODEL,
             dev_mode=Config.DEV_MODE,
         ),
     )
@@ -755,6 +760,52 @@ def save_pricing(
     set_setting("pricing_stt_per_15s", f"{stt_value:g}")
     set_setting("pricing_usd_rub", f"{usd_value:g}")
     return flash("/settings", "Тарифы сохранены")
+
+
+class OfflineDownloadRequest(BaseModel):
+    model: str = ""
+
+
+@app.post("/settings/offline")
+def save_offline(
+    request: Request,
+    csrf: str = Form(""),
+    provider: str = Form("yandex"),
+    model: str = Form(""),
+    mirror: str = Form(""),
+):
+    require_admin(request)
+    check_csrf(request, csrf)
+    if provider not in ("yandex", "local"):
+        return flash("/settings", "Неизвестный движок распознавания", "err")
+    if model and model not in offline.MODELS:
+        return flash("/settings", "Неизвестная модель", "err")
+    set_setting("stt_provider", provider)
+    if model:
+        set_setting("local_model", model)
+    mirror = mirror.strip().rstrip("/")
+    if mirror:
+        set_setting("offline_model_base", mirror)
+    message = "Движок распознавания сохранён"
+    if provider == "local" and not offline.model_ready(get_setting("local_model") or offline.DEFAULT_MODEL):
+        message += ". Модель ещё не скачана — нажмите «Скачать и включить»"
+    return flash("/settings", message)
+
+
+@app.post("/api/offline/download")
+def offline_download(request: Request, payload: OfflineDownloadRequest = Body(...)):
+    require_admin(request)
+    check_csrf(request, request.headers.get("x-csrf-token", ""))
+    try:
+        return offline.start_download(payload.model or get_setting("local_model") or offline.DEFAULT_MODEL)
+    except offline.OfflineError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+@app.get("/api/offline/status")
+def offline_status(request: Request):
+    require_admin(request)
+    return offline.status()
 
 
 @app.post("/settings/dist")

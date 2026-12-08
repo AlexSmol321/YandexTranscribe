@@ -98,6 +98,68 @@
     </form>
   </section>
 
+  {% if local_mode %}
+  <section class="card settings-card settings-wide" id="offline">
+    <div class="card-head">
+      <h2>Офлайн-распознавание</h2>
+      {% if offline.binary %}<span class="badge badge-ok">Whisper готов</span>{% else %}<span class="badge badge-err">движок не найден</span>{% endif %}
+    </div>
+    <p class="card-sub">Локальный Whisper работает на CPU ноутбука: без интернета и без оплаты. Модель скачивается один раз, после чего можно отключить сеть.</p>
+
+    <div class="offline-grid">
+      <form method="post" action="/settings/offline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field">
+          <span class="field-label">Движок распознавания</span>
+          <select class="input select" name="provider">
+            <option value="yandex" {% if stt_provider != 'local' %}selected{% endif %}>Yandex SpeechKit (облако)</option>
+            <option value="local" {% if stt_provider == 'local' %}selected{% endif %}>Whisper (локально, без интернета)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Модель Whisper</span>
+          <select class="input select" name="model" id="offline-model">
+            {% for key, info in offline_models.items() %}
+            <option value="{{ key }}" {% if key == local_model %}selected{% endif %}>{{ info.label }}{% if key in offline.installed %} · скачана{% endif %}</option>
+            {% endfor %}
+          </select>
+          <span class="field-hint">Base — быстро, Small — баланс, Medium — точнее, но заметно медленнее на CPU.</span>
+        </label>
+        <details class="row-details">
+          <summary>Источник моделей (если Hugging Face недоступен)</summary>
+          <label class="field" style="margin-top:8px">
+            <input class="input" type="url" name="mirror" value="{{ offline.mirror }}" placeholder="https://huggingface.co/ggerganov/whisper.cpp/resolve/main">
+          </label>
+        </details>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Сохранить движок</button>
+        </div>
+      </form>
+
+      <div class="offline-download" id="offline-box" data-state="{{ offline.state }}" data-percent="{{ offline.percent }}">
+        <div class="progress progress-lg"><div class="progress-bar" id="offline-bar" style="width: {{ offline.percent }}%"></div></div>
+        <div class="offline-line">
+          <span id="offline-text">
+            {% if offline.state == 'downloading' %}Загрузка модели {{ offline.model }}…
+            {% elif offline.state == 'error' %}{{ offline.error }}
+            {% elif offline.installed %}Скачаны: {{ offline.installed|join(', ') }}
+            {% else %}Модель ещё не скачана{% endif %}
+          </span>
+          <span id="offline-pct">{{ offline.percent }}%</span>
+        </div>
+        <div class="offline-actions">
+          <button class="btn btn-primary" type="button" data-offline-download {% if not offline.binary %}disabled{% endif %}>Скачать и включить</button>
+          <span class="field-hint">Свободно {{ offline.free|size }}. Модель займёт от 142 МБ до 1,5 ГБ.</span>
+        </div>
+        <p class="field-hint" style="margin-top:10px">
+          После загрузки движок переключится на Whisper автоматически. Ключ Yandex в этом режиме не нужен.
+          Полностью офлайн с ИИ: установите Ollama и укажите в DeepSeek адрес <code>http://127.0.0.1:11434/v1</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
   <section class="card settings-card settings-wide">
     <div class="card-head">
       <h2>Пользователи</h2>

@@ -137,6 +137,18 @@ def plan_chunks(
     return chunks
 
 
+def make_wav(src: Path, dst: Path) -> None:
+    """WAV 16 кГц моно — вход для локального whisper.cpp."""
+    proc = _run(
+        [FFMPEG, "-y", "-nostdin", "-v", "error", "-i", str(src),
+         "-map", "0:a:0", "-vn", "-sn", "-dn",
+         "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(dst)],
+        timeout=1800,
+    )
+    if proc.returncode != 0 or not dst.exists() or dst.stat().st_size < 1024:
+        raise MediaError("не удалось подготовить WAV: " + (proc.stderr.strip()[:200] or "нет аудио"))
+
+
 def make_playback(src: Path, dst: Path) -> None:
     """Компактная копия записи для плеера в браузере (AAC, 48 кбит/с, моно)."""
     proc = _run(

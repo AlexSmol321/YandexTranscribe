@@ -33,6 +33,16 @@ jobs:
           Copy-Item $bin.FullName windows/ffmpeg.exe
           Copy-Item (Join-Path $bin.DirectoryName "ffprobe.exe") windows/ffprobe.exe
 
+      - name: Build whisper.cpp (offline engine)
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp.git whisper-src
+          cmake -S whisper-src -B whisper-build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
+          cmake --build whisper-build --config Release --target whisper-cli --parallel 4
+          $exe = Get-ChildItem whisper-build -Recurse -Filter whisper-cli.exe | Select-Object -First 1
+          if (-not $exe) { throw "whisper-cli.exe not found" }
+          Write-Host "whisper-cli: $($exe.FullName)"
+
       - name: Build with PyInstaller
         run: pyinstaller windows/transcribe.spec --noconfirm --distpath dist --workpath build
 
@@ -42,6 +52,15 @@ jobs:
           Copy-Item windows/ffmpeg.exe dist/Transcribe/
           Copy-Item windows/ffprobe.exe dist/Transcribe/
           Copy-Item windows/README-WINDOWS.txt dist/Transcribe/
+
+          $whisper = Get-ChildItem whisper-build -Recurse -Filter whisper-cli.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force dist\Transcribe\whisper | Out-Null
+          Copy-Item $whisper.FullName dist\Transcribe\whisper\
+          Get-ChildItem $whisper.Directory -Filter *.dll -ErrorAction SilentlyContinue | Copy-Item -Destination dist\Transcribe\whisper\
+          Copy-Item whisper-src\LICENSE dist\Transcribe\whisper\LICENSE -ErrorAction SilentlyContinue
+          & dist\Transcribe\whisper\whisper-cli.exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "whisper-cli.exe does not run" }
+          Get-ChildItem dist\Transcribe\whisper | Select-Object Name, Length
 
           $env:TRANSCRIBE_NO_BROWSER = "1"
           $proc = Start-Process -FilePath "dist\Transcribe\Transcribe.exe" -PassThru `

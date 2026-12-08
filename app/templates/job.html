@@ -13,7 +13,10 @@
       <span class="chip">{{ job.language|lang }}</span>
       <span class="chip">{{ job.size|size }}</span>
       <span class="chip">{{ job.created_at|dt }}</span>
-      {% if job.status == 'done' %}<span class="chip" title="SpeechKit {{ job.stt_cost|money4 }} + DeepSeek {{ job.llm_cost|money4 }}">расходы: {{ job.cost|money4 }}</span>{% endif %}
+      {% if job.status == 'done' %}
+        {% if job.engine == 'local' %}<span class="chip">Whisper · локально</span>
+        {% else %}<span class="chip" title="SpeechKit {{ job.stt_cost|money4 }} + DeepSeek {{ job.llm_cost|money4 }}">расходы: {{ job.cost|money4 }}</span>{% endif %}
+      {% endif %}
       {% if user.role == 'admin' %}<span class="chip">автор: {{ job.owner or '—' }}</span>{% endif %}
     </div>
   </div>

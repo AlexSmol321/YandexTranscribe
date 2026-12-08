@@ -174,3 +174,13 @@ def test_guide_page(client):
     image = client.get("/static/guide/yandex.png")
     assert image.status_code == 200
     assert image.headers["content-type"] == "image/png"
+
+
+def test_offline_status_api(client):
+    login(client)
+    response = client.get("/api/offline/status")
+    assert response.status_code == 200
+    payload = response.json()
+    assert "installed" in payload
+    assert "models" in payload
+    assert "binary" in payload

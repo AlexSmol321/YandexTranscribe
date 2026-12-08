@@ -23,6 +23,9 @@ DEFAULTS: dict[str, str] = {
     "deepseek_thinking": "0",
     "pricing_stt_per_15s": "0.1515",
     "pricing_usd_rub": "83.0415",
+    "stt_provider": "yandex",
+    "local_model": "small",
+    "offline_model_base": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main",
 }
 
 # стартовые значения из окружения — только при первом запуске

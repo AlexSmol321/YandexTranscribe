@@ -124,8 +124,30 @@
     </ul>
   </section>
 
+  {% if local_mode %}
+  <section class="card guide-card guide-wide" id="offline">
+    <span class="guide-num">9</span>
+    <h2>Офлайн-режим</h2>
+    <div class="guide-two">
+      <div>
+        <p>Можно распознавать записи без интернета и без оплаты — локальным Whisper на CPU ноутбука.</p>
+        <ol>
+          <li>Откройте «Настройки → Офлайн-распознавание».</li>
+          <li>Выберите модель: Base (142 МБ), Small (465 МБ, рекомендуется) или Medium (1,5 ГБ).</li>
+          <li>Нажмите «Скачать и включить». Модель скачается один раз.</li>
+          <li>Движок автоматически переключится на Whisper — ключ Yandex больше не нужен.</li>
+          <li>Для возврата в облако выберите «Yandex SpeechKit» и сохраните.</li>
+        </ol>
+        <p class="guide-tip">Скорость зависит от CPU: Small обычно обрабатывает час записи за 15–40 минут. Точность у Medium выше, но он заметно медленнее. Интернет нужен только для скачивания модели.</p>
+        <p>Локальный ИИ: установите <code>Ollama</code>, скачайте модель командой <code>ollama pull qwen2.5:3b</code>, затем в «Настройках → DeepSeek» укажите адрес <code>http://127.0.0.1:11434/v1</code>, модель <code>qwen2.5:3b</code> и ключ <code>ollama</code>.</p>
+      </div>
+      <img src="/static/guide/offline.png" alt="Офлайн-распознавание в настройках" loading="lazy">
+    </div>
+  </section>
+  {% endif %}
+
   <section class="card guide-card">
-    <span class="guide-num">8</span>
+    <span class="guide-num">10</span>
     <h2>Если что-то не работает</h2>
     <ul>
       <li><strong>«Yandex отклонил ключ»</strong> — проверьте API-ключ и роль <code>ai.speechkit-stt.user</code>.</li>
