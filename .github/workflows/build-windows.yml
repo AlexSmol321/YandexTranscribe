@@ -45,7 +45,7 @@ jobs:
         shell: pwsh
         run: |
           git clone --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp.git whisper-src
-          cmake -S whisper-src -B whisper-build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          cmake -S whisper-src -B whisper-build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
           cmake --build whisper-build --config Release --target whisper-cli --parallel 4
           $exe = Get-ChildItem whisper-build -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           if (-not $exe) { throw "whisper-cli.exe not found" }
@@ -64,7 +64,7 @@ jobs:
           $whisper = Get-ChildItem whisper-build -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           New-Item -ItemType Directory -Force dist\Transcribe\whisper | Out-Null
           Copy-Item $whisper.FullName dist\Transcribe\whisper\
-          Get-ChildItem $whisper.Directory -Filter *.dll -ErrorAction SilentlyContinue | Copy-Item -Destination dist\Transcribe\whisper\
+          if (Test-Path dist\Transcribe\whisper\whisper.dll) { throw "shared whisper build slipped into dist" }
           New-Item -ItemType Directory -Force dist\Transcribe\whisper\models | Out-Null
           Copy-Item windows\ggml-tiny.bin dist\Transcribe\whisper\models\
           Copy-Item whisper-src\LICENSE dist\Transcribe\whisper\LICENSE -ErrorAction SilentlyContinue
