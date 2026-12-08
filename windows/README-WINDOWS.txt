@@ -147,8 +147,9 @@ DeepSeek — опционально, отдельная карточка в на
 - Порт занят: закройте лишнее окно приложения или задайте TRANSCRIBE_PORT.
 - «Yandex отклонил ключ»: проверьте ключ и роль ai.speechkit-stt.user.
 - «YandexGPT не настроен»: проверьте ключ и Folder ID в настройках.
-- Ошибка «whisper.dll is either not designed to run on Windows»: это старая
-  сборка с shared-DLL; скачайте новый ZIP (в нём статический whisper-cli.exe).
+- Ошибка «whisper.dll/llama.dll is either not designed to run on Windows»:
+  это старая сборка с shared-DLL; скачайте новый ZIP — в нём статические
+  whisper-cli.exe и llama-server.exe без этих DLL.
 - Ошибка сертификата при скачивании: обновите ZIP — в новых сборках
   встроен CA-бандл certifi. Если в сети корпоративный антивирус/прокси
   подменяет HTTPS, установите его корневой сертификат в Windows.

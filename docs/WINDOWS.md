@@ -5,7 +5,7 @@
 
 ## Что получает пользователь
 
-`Transcribe-windows.zip` (около 170 МБ):
+`Transcribe-windows.zip` (около 177 МБ):
 
 ```
 Transcribe\
@@ -13,7 +13,8 @@ Transcribe\
   ffmpeg.exe            извлечение звука и нарезка
   ffprobe.exe
   README-WINDOWS.txt
-  whisper\             Whisper Tiny (75 МБ) уже внутри
+  whisper\             статический whisper-cli + Whisper Tiny (75 МБ)
+  llama\               статический llama-server (локальный ИИ)
   _internal\            Python и зависимости
 ```
 

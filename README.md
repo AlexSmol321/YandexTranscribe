@@ -43,7 +43,7 @@ YandexGPT — в краткое содержание, протокол встр�
 
 Портативный дистрибутив для ноутбука лежит на демо-сайте: **[/download](https://transcribe.slscustom.ru/download)**
 (технический адрес — `https://transcribe.178-72-151-232.sslip.io/download`).
-ZIP с `Transcribe.exe`, Python, ffmpeg и Whisper Tiny (около 170 МБ): распаковать, запустить,
+ZIP с `Transcribe.exe`, Python, ffmpeg и Whisper Tiny (около 177 МБ): распаковать, запустить,
 браузер откроется на `http://127.0.0.1:8765`. При первом запуске открывается
 встроенная инструкция `/guide`; она же доступна из меню «Помощь» и из ZIP
 (`README-WINDOWS.txt`). Подробности — [docs/WINDOWS.md](docs/WINDOWS.md).
