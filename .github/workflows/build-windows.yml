@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: |
           git clone --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp.git whisper-src
-          cmake -S whisper-src -B whisper-build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
+          cmake -S whisper-src -B whisper-build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
           cmake --build whisper-build --config Release --target whisper-cli --parallel 4
           $exe = Get-ChildItem whisper-build -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           if (-not $exe) { throw "whisper-cli.exe not found" }
