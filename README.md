@@ -1,5 +1,20 @@
 # Транскрибация
 
+## Overview (English)
+
+YandexTranscribe is an MIT-licensed, open-source transcription app for Windows and the web.
+It uses Yandex SpeechKit v3 for cloud recognition with punctuation and word timestamps,
+synchronizes playback with clickable sentences, and creates summaries, meeting minutes,
+action items and Q&A through YandexGPT. The portable Windows build bundles FFmpeg,
+Whisper Tiny and static whisper.cpp / llama.cpp engines for offline transcription and
+local AI; DeepSeek remains optional. The project includes authentication, per-job cost
+tracking in RUB and a documented GitHub Actions build.
+
+- Repository: https://github.com/AlexSmol321/YandexTranscribe
+- License: MIT
+- Code signing policy: https://transcribe.slscustom.ru/code-signing
+- Privacy policy: https://transcribe.slscustom.ru/privacy
+
 Веб-сервис расшифровки аудио и видео: Yandex SpeechKit превращает запись в текст,
 YandexGPT — в краткое содержание, протокол встречи, список задач и ответы на вопросы.
 Оплата — в рублях через Yandex Cloud; DeepSeek остаётся опциональным.
