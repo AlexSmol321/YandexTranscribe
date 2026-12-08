@@ -58,6 +58,20 @@ def ensure_secret(data: Path) -> str:
     return value
 
 
+def open_browser_when_ready(base_url: str, target: str) -> None:
+    """Ждём, пока локальный сервер поднимется, и открываем нужную страницу."""
+    import urllib.request
+    for _ in range(120):
+        try:
+            with urllib.request.urlopen(base_url + "/healthz", timeout=1.5) as response:
+                if response.status == 200:
+                    break
+        except Exception:  # noqa: BLE001 — сервер ещё стартует
+            pass
+        time.sleep(0.5)
+    webbrowser.open(target)
+
+
 def already_running(url: str) -> bool:
     import urllib.request
     try:
@@ -143,7 +157,7 @@ def main() -> int:
 
     open_url = url + "/guide" if first_run else url
     if os.environ.get("TRANSCRIBE_NO_BROWSER") != "1":
-        threading.Timer(1.5, lambda: webbrowser.open(open_url)).start()
+        threading.Thread(target=open_browser_when_ready, args=(url, open_url), daemon=True).start()
 
     try:
         import uvicorn
