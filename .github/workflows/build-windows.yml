@@ -58,6 +58,10 @@ jobs:
           Copy-Item $whisper.FullName dist\Transcribe\whisper\
           Get-ChildItem $whisper.Directory -Filter *.dll -ErrorAction SilentlyContinue | Copy-Item -Destination dist\Transcribe\whisper\
           Copy-Item whisper-src\LICENSE dist\Transcribe\whisper\LICENSE -ErrorAction SilentlyContinue
+          foreach ($dll in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")) {
+            $src = Join-Path $env:SystemRoot "System32\$dll"
+            if (Test-Path $src) { Copy-Item $src dist\Transcribe\whisper\ -Force }
+          }
           & dist\Transcribe\whisper\whisper-cli.exe --help | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "whisper-cli.exe does not run" }
           Get-ChildItem dist\Transcribe\whisper | Select-Object Name, Length
