@@ -93,3 +93,12 @@ def test_group_segments_into_paragraphs():
     assert len(paragraphs) == 2
     assert len(paragraphs[0]) == 2
     assert len(paragraphs[1]) == 1
+
+
+def test_local_ai_managed_url():
+    from app import local_ai
+
+    assert local_ai.is_managed_url("http://127.0.0.1:11435/v1")
+    assert local_ai.is_managed_url("http://localhost:11435")
+    assert not local_ai.is_managed_url("https://api.deepseek.com")
+    assert not local_ai.is_managed_url("http://127.0.0.1:11434/v1")

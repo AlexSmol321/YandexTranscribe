@@ -160,6 +160,61 @@
   </section>
   {% endif %}
 
+  {% if local_mode %}
+  <section class="card settings-card settings-wide" id="local-ai">
+    <div class="card-head">
+      <h2>Локальный ИИ</h2>
+      {% if local_ai.running %}<span class="badge badge-ok">работает</span>
+      {% elif local_ai.engine %}<span class="badge badge-soft">движок готов</span>
+      {% else %}<span class="badge">не настроен</span>{% endif %}
+      {% if local_ai.configured %}<span class="badge badge-ok">локальный API подключён</span>{% endif %}
+    </div>
+    <p class="card-sub">Qwen на CPU через llama.cpp: краткое содержание, протокол и вопросы без интернета и оплаты. Скачивается один раз.</p>
+
+    <div class="offline-grid">
+      <div>
+        <label class="field">
+          <span class="field-label">Модель</span>
+          <select class="input select" id="local-ai-model">
+            {% for key, info in local_ai_models.items() %}
+            <option value="{{ key }}" {% if key == local_ai_model %}selected{% endif %}>{{ info.label }}{% if key in local_ai.installed %} · скачана{% endif %}</option>
+            {% endfor %}
+          </select>
+          <span class="field-hint">1.5B — для 4–8 ГБ ОЗУ, 3B — качественнее, желательно 8 ГБ. Скорость на CPU: несколько токенов в секунду.</span>
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="button" data-local-ai-download>Скачать и включить</button>
+          {% if local_ai.configured %}
+          <form method="post" action="/settings/local-ai/disable">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-secondary" type="submit">Вернуть облачный DeepSeek</button>
+          </form>
+          {% endif %}
+        </div>
+        {% if local_ai.configured %}
+        <p class="field-hint" style="margin-top:10px">ИИ-кнопки используют <code>{{ local_ai.base_url }}</code>. Вернуть облако можно кнопкой выше или вручную в карточке DeepSeek.</p>
+        {% endif %}
+      </div>
+
+      <div class="offline-download" id="local-ai-box" data-state="{{ local_ai.state }}" data-percent="{{ local_ai.percent }}">
+        <div class="progress progress-lg"><div class="progress-bar" id="local-ai-bar" style="width: {{ local_ai.percent }}%"></div></div>
+        <div class="offline-line">
+          <span id="local-ai-text">
+            {% if local_ai.state == 'downloading' %}Скачиваем {{ 'движок' if local_ai.phase == 'engine' else 'модель' }}…
+            {% elif local_ai.state == 'starting' %}Запускаем локальный ИИ…
+            {% elif local_ai.state == 'error' %}{{ local_ai.error }}
+            {% elif local_ai.configured %}Локальный ИИ подключён{% if local_ai.installed %} · {{ local_ai.installed|join(', ') }}{% endif %}
+            {% elif local_ai.installed %}Скачаны: {{ local_ai.installed|join(', ') }}
+            {% else %}Движок и модель ещё не скачаны{% endif %}
+          </span>
+          <span id="local-ai-pct">{{ local_ai.percent }}%</span>
+        </div>
+        <p class="field-hint">Движок ~25 МБ, модель 1,1–2,1 ГБ. Свободно {{ local_ai.free|size }}. Интернет нужен только для скачивания.</p>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
   <section class="card settings-card settings-wide">
     <div class="card-head">
       <h2>Пользователи</h2>

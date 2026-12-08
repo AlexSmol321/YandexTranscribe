@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import jobs, llm, media, offline, pricing, stt
+from . import jobs, llm, local_ai, media, offline, pricing, stt
 from .config import BASE_DIR, LANGUAGES, Config
 from .db import execute, init_db, query_all, query_one, utcnow
 from .security import SlidingWindowLimiter, hash_password, login_limiter, make_session, read_session, verify_password
@@ -167,6 +167,7 @@ async def lifespan(_: FastAPI):
     jobs.start_worker()
     log.info("service started, data dir %s", Config.DATA_DIR)
     yield
+    local_ai.stop_server()
     jobs.stop_worker()
 
 
@@ -664,6 +665,7 @@ def settings_page(request: Request):
         "jobs": (query_one("SELECT COUNT(*) AS n FROM jobs") or {}).get("n", 0),
         "ai_runs": (query_one("SELECT COUNT(*) AS n FROM ai_runs") or {}).get("n", 0),
     }
+    local_mode = os.environ.get("TRANSCRIBE_LOCAL") == "1"
     return templates.TemplateResponse(
         request, "settings.html",
         ctx(
@@ -685,6 +687,9 @@ def settings_page(request: Request):
             offline_models=offline.MODELS,
             stt_provider=get_setting("stt_provider") or "yandex",
             local_model=get_setting("local_model") or offline.DEFAULT_MODEL,
+            local_ai=local_ai.status() if local_mode else None,
+            local_ai_models=local_ai.MODELS,
+            local_ai_model=get_setting("local_ai_model") or local_ai.DEFAULT_MODEL,
             dev_mode=Config.DEV_MODE,
         ),
     )
@@ -808,6 +813,34 @@ def offline_status(request: Request):
     return offline.status()
 
 
+class LocalAiDownloadRequest(BaseModel):
+    model: str = ""
+
+
+@app.post("/api/local-ai/download")
+def local_ai_download(request: Request, payload: LocalAiDownloadRequest = Body(...)):
+    require_admin(request)
+    check_csrf(request, request.headers.get("x-csrf-token", ""))
+    try:
+        return local_ai.start_setup(payload.model or get_setting("local_ai_model") or local_ai.DEFAULT_MODEL)
+    except local_ai.LocalAiError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+@app.get("/api/local-ai/status")
+def local_ai_status(request: Request):
+    require_admin(request)
+    return local_ai.status()
+
+
+@app.post("/settings/local-ai/disable")
+def local_ai_disable(request: Request, csrf: str = Form("")):
+    require_admin(request)
+    check_csrf(request, csrf)
+    local_ai.disable()
+    return flash("/settings", "Локальный ИИ отключён, вернулись к облачному DeepSeek")
+
+
 @app.post("/settings/dist")
 async def upload_dist(request: Request, csrf: str = Form(""), file: UploadFile = File(...)):
     require_admin(request)
@@ -895,6 +928,11 @@ def test_deepseek(request: Request, payload: DeepseekTestRequest = Body(default=
     model = payload.model.strip() or model
     if not key:
         return JSONResponse({"ok": False, "message": "Сначала введите и сохраните API-ключ DeepSeek."})
+    if local_ai.is_managed_url(base_url):
+        try:
+            local_ai.ensure_server()
+        except Exception as exc:  # noqa: BLE001
+            return JSONResponse({"ok": False, "message": f"Локальный ИИ не запустился: {exc}"})
     try:
         return JSONResponse(llm.test_connection(key, base_url, model))
     except llm.LlmError as exc:

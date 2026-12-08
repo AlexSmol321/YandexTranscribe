@@ -148,7 +148,10 @@ def chat(
             content = (message.get("content") or "").strip()
             if not content:
                 raise LlmError("DeepSeek вернул ответ без текста.")
-            return {"content": content, "model": body.get("model") or model, "usage": body.get("usage") or {}}
+            served = str(body.get("model") or model)
+            if len(served) > 80 or "/" in served or "\\" in served:
+                served = model
+            return {"content": content, "model": served, "usage": body.get("usage") or {}}
         last_error = _error_text(status, body)
         if status in (429, 500, 502, 503, 504) and attempt < 2:
             time.sleep(2 * (attempt + 1))
@@ -215,9 +218,11 @@ def run_action(
     model: str,
     thinking: bool = False,
     prompt: str = "",
+    max_chars: int | None = None,
 ) -> dict:
     if action not in ACTIONS and action != "custom":
         raise LlmError("Неизвестное действие.")
+    limit = max_chars or Config.AI_MAX_CHARS
 
     if action == "custom":
         question = (prompt or "").strip()
@@ -227,7 +232,7 @@ def run_action(
             "Ответь на вопрос пользователя, опираясь только на расшифровку ниже. "
             "Если ответа в тексте нет — так и скажи.\n\nВопрос: " + question
         )
-        text = transcript[: Config.AI_MAX_CHARS]
+        text = transcript[:limit]
         note = "\n\n[Текст сокращён из-за длины]" if len(transcript) > len(text) else ""
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -239,7 +244,7 @@ def run_action(
 
     spec = ACTIONS[action]
     if action == "clean":
-        text = transcript[: Config.AI_MAX_CHARS]
+        text = transcript[:limit]
         note = "\n\n[Текст сокращён из-за длины]" if len(transcript) > len(text) else ""
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -248,8 +253,8 @@ def run_action(
         return chat(messages, api_key=api_key, base_url=base_url, model=model,
                     thinking=thinking, max_tokens=16000)
 
-    if len(transcript) > Config.AI_MAX_CHARS:
-        parts = _split_text(transcript, Config.AI_MAX_CHARS // 2)
+    if len(transcript) > limit:
+        parts = _split_text(transcript, max(2000, limit // 2))
         summaries = []
         for part in parts:
             summaries.append(_compress(part, api_key=api_key, base_url=base_url,

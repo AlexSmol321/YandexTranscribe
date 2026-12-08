@@ -11,7 +11,7 @@ from .config import Config
 from .db import execute, query_all, query_one, utcnow
 from .security import decrypt_secret, encrypt_secret, mask_secret
 
-SECRET_KEYS = {"yandex_api_key", "deepseek_api_key"}
+SECRET_KEYS = {"yandex_api_key", "deepseek_api_key", "deepseek_cloud_key"}
 
 DEFAULTS: dict[str, str] = {
     "yandex_api_key": "",
@@ -25,6 +25,7 @@ DEFAULTS: dict[str, str] = {
     "pricing_usd_rub": "83.0415",
     "stt_provider": "yandex",
     "local_model": "small",
+    "local_ai_model": "qwen3b",
     "offline_model_base": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main",
 }
 

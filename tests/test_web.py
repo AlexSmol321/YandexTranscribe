@@ -184,3 +184,13 @@ def test_offline_status_api(client):
     assert "installed" in payload
     assert "models" in payload
     assert "binary" in payload
+
+
+def test_local_ai_status_api(client):
+    login(client)
+    response = client.get("/api/local-ai/status")
+    assert response.status_code == 200
+    payload = response.json()
+    assert "installed" in payload
+    assert "models" in payload
+    assert payload["configured"] is False

@@ -615,5 +615,80 @@
     }
   }
 
+
+  // ------------------------------------------------------------ локальный ИИ
+  const localAiBox = $("#local-ai-box");
+  if (localAiBox) {
+    const localAiBar = $("#local-ai-bar");
+    const localAiText = $("#local-ai-text");
+    const localAiPct = $("#local-ai-pct");
+    const localAiButton = $("[data-local-ai-download]");
+
+    const renderLocalAi = (state) => {
+      if (!state) return;
+      const percent = Number(state.percent || 0);
+      if (localAiBar) localAiBar.style.width = percent + "%";
+      if (localAiPct) localAiPct.textContent = percent + "%";
+      if (localAiText) {
+        if (state.state === "downloading") {
+          const what = state.phase === "engine" ? "движок llama.cpp" : "модель " + state.model;
+          const done = Math.round((state.received || 0) / 1048576);
+          const total = Math.round((state.total || 0) / 1048576);
+          localAiText.textContent = "Скачиваем " + what + "… " + done + " из " + total + " МБ";
+        } else if (state.state === "starting") {
+          localAiText.textContent = "Запускаем локальный ИИ…";
+        } else if (state.state === "error") {
+          localAiText.textContent = state.error || "Ошибка настройки";
+        } else if (state.state === "ready" || state.configured) {
+          localAiText.textContent = "Локальный ИИ подключён" + (state.installed ? " · " + state.installed.join(", ") : "");
+        } else if (state.installed && state.installed.length) {
+          localAiText.textContent = "Скачаны: " + state.installed.join(", ");
+        } else {
+          localAiText.textContent = "Движок и модель ещё не скачаны";
+        }
+      }
+      const busy = state.state === "downloading" || state.state === "starting";
+      if (localAiButton) localAiButton.disabled = busy;
+    };
+
+    const pollLocalAi = async () => {
+      try {
+        const response = await fetch("/api/local-ai/status", { headers: { Accept: "application/json" } });
+        if (!response.ok) return;
+        const state = await response.json();
+        renderLocalAi(state);
+        if (state.state === "downloading" || state.state === "starting") setTimeout(pollLocalAi, 1500);
+        else if (state.state === "ready") setTimeout(() => window.location.reload(), 800);
+      } catch (err) {
+        setTimeout(pollLocalAi, 2500);
+      }
+    };
+
+    if (localAiBox.dataset.state === "downloading" || localAiBox.dataset.state === "starting") pollLocalAi();
+
+    if (localAiButton) {
+      localAiButton.addEventListener("click", async () => {
+        const select = $("#local-ai-model");
+        const model = select ? select.value : "";
+        localAiButton.disabled = true;
+        if (localAiText) localAiText.textContent = "Начинаем настройку…";
+        try {
+          const response = await fetch("/api/local-ai/download", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+            body: JSON.stringify({ model }),
+          });
+          const state = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(state.error || "Не удалось начать настройку");
+          renderLocalAi(state);
+          pollLocalAi();
+        } catch (err) {
+          if (localAiText) localAiText.textContent = err.message;
+          localAiButton.disabled = false;
+        }
+      });
+    }
+  }
+
   renderAllMarkdown();
 })();

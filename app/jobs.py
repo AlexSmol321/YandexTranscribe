@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import llm, local_stt, media, offline, pricing, stt
+from . import llm, local_ai, local_stt, media, offline, pricing, stt
 from .config import Config
 from .db import execute, get_db, query_all, query_one, utcnow
 
@@ -267,6 +267,12 @@ def run_ai(job: dict, action: str, prompt: str) -> dict:
     from .settings_store import deepseek_credentials
 
     api_key, base_url, model, thinking = deepseek_credentials()
+    local = local_ai.is_managed_url(base_url)
+    if local:
+        try:
+            local_ai.ensure_server()
+        except Exception as exc:  # noqa: BLE001
+            raise llm.LlmError(f"Локальный ИИ не запустился: {exc}") from exc
     if not api_key:
         raise llm.LlmError("Не задан API-ключ DeepSeek — откройте «Настройки» и сохраните ключ")
 
@@ -274,13 +280,14 @@ def run_ai(job: dict, action: str, prompt: str) -> dict:
     result = llm.run_action(
         action, job.get("transcript") or "", api_key=api_key, base_url=base_url,
         model=model, thinking=thinking, prompt=prompt,
+        max_chars=12000 if local else None,
     )
     elapsed = int((time.time() - started) * 1000)
 
     from .settings_store import pricing as pricing_settings
     _, usd_rub = pricing_settings()
     calc = pricing.deepseek_cost_usd(result["model"], result.get("usage"), datetime.now(timezone.utc))
-    cost_rub = pricing.usd_to_rub(calc["usd"], usd_rub)
+    cost_rub = 0.0 if local else pricing.usd_to_rub(calc["usd"], usd_rub)
     tokens = calc["tokens"]
 
     run_id = new_id()
