@@ -57,11 +57,20 @@ def transcribe(source: Path, duration: float, language: str, model: str,
     timeout = min(6 * 3600, max(300, duration * 10))
     tail: list[str] = []
     try:
-        proc = subprocess.Popen(
-            command, cwd=str(binary.parent), stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-            errors="replace", bufsize=1,
-        )
+        try:
+            proc = subprocess.Popen(
+                command, cwd=str(binary.parent), stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                errors="replace", bufsize=1,
+            )
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 4551:
+                raise LocalSttError(
+                    "Windows Application Control (Smart App Control) заблокировал "
+                    "whisper-cli.exe, WinError 4551. Отключите Smart App Control "
+                    "или используйте подписанную сборку."
+                ) from exc
+            raise
         assert proc.stdout is not None
         for line in proc.stdout:
             tail.append(line.rstrip())

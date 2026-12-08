@@ -328,10 +328,19 @@ def _start_server(model_name: str | None = None) -> None:
     if os.name == "nt":
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     with log.open("ab") as handle:
-        _process = subprocess.Popen(
-            command, cwd=str(binary.parent), stdout=handle, stderr=subprocess.STDOUT,
-            env=env, creationflags=creationflags,
-        )
+        try:
+            _process = subprocess.Popen(
+                command, cwd=str(binary.parent), stdout=handle, stderr=subprocess.STDOUT,
+                env=env, creationflags=creationflags,
+            )
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 4551:
+                raise LocalAiError(
+                    "Windows Application Control (Smart App Control) заблокировал "
+                    "llama-server.exe, WinError 4551. Отключите Smart App Control "
+                    "или используйте подписанную сборку."
+                ) from exc
+            raise
     started = time.time()
     while time.time() - started < 240:
         if _health(1.0):
