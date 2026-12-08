@@ -223,12 +223,12 @@
           <span id="offline-pct">{{ offline.percent }}%</span>
         </div>
         <div class="offline-actions">
-          <button class="btn btn-primary" type="button" data-offline-download {% if not offline.binary %}disabled{% endif %}>Скачать и включить</button>
+          <button class="btn btn-primary" type="button" data-offline-download {% if not offline.binary %}disabled{% endif %}>Скачать модель Whisper</button>
           <span class="field-hint">Свободно {{ offline.free|size }}. Tiny уже стоит, остальные модели — от 142 МБ до 1,5 ГБ.</span>
         </div>
         <p class="field-hint" style="margin-top:10px">
           После загрузки движок переключится на Whisper автоматически, ключ Yandex не нужен.
-          Локальный ИИ настраивается ниже, в разделе «Локальный ИИ».
+          Локальный ИИ — на вкладке <a href="/settings?tab=ai">«ИИ» → «Локальный ИИ»</a>.
         </p>
       </div>
     </div>
