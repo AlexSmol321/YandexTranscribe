@@ -85,3 +85,10 @@ def test_chat_yandex_uses_api_key_and_caps_tokens(monkeypatch):
     assert call["payload"]["max_tokens"] == 2000
     assert "thinking" not in call["payload"]
     assert call["payload"]["temperature"] == 0.2
+
+
+def test_local_ai_models_have_multiple_mirrors():
+    from app.local_ai import MODELS
+    for model in MODELS.values():
+        assert len(model["urls"]) >= 2
+        assert all(url.startswith("https://") for url in model["urls"])

@@ -35,13 +35,21 @@ MODELS: dict[str, dict] = {
         "file": "qwen2.5-3b-instruct-q4_k_m.gguf",
         "size": 2_104_932_768,
         "label": "Qwen2.5 3B · 2,0 ГБ · качественнее",
-        "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main",
+        "urls": [
+            "https://hf-mirror.com/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main",
+            "https://modelscope.cn/models/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/master",
+            "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main",
+        ],
     },
     "qwen1.5b": {
         "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
         "size": 1_117_320_736,
         "label": "Qwen2.5 1.5B · 1,1 ГБ · быстрее",
-        "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main",
+        "urls": [
+            "https://hf-mirror.com/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main",
+            "https://modelscope.cn/models/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/master",
+            "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main",
+        ],
     },
 }
 
@@ -222,8 +230,20 @@ def _setup(model: str) -> None:
             _fetch(ENGINE_URL, zip_path, ENGINE_SIZE, "engine", model)
             _extract_engine(zip_path)
         if not model_ready(model):
-            _fetch(MODELS[model]["url"].rstrip("/") + "/" + MODELS[model]["file"],
-                   model_path(model), MODELS[model]["size"], "model", model)
+            last_error: Exception | None = None
+            for base in MODELS[model]["urls"]:
+                try:
+                    _fetch(base.rstrip("/") + "/" + MODELS[model]["file"],
+                           model_path(model), MODELS[model]["size"], "model", model)
+                    break
+                except (urllib.error.URLError, TimeoutError, OSError, LocalAiError) as exc:
+                    last_error = exc
+                    continue
+            else:
+                raise LocalAiError(
+                    "Не удалось скачать модель ни с одного зеркала. "
+                    f"Последняя ошибка: {last_error}"
+                )
         with _lock:
             _state.update({"state": "starting", "phase": "starting", "total": 0, "received": 0})
         _start_server(model)
@@ -272,6 +292,7 @@ def _fetch(url: str, dest: Path, expected: int, phase: str, model: str) -> None:
                     raise LocalAiError("Сервер отдал файл большего размера, чем ожидалось")
     actual = part.stat().st_size if part.exists() else 0
     if actual != expected:
+        part.unlink(missing_ok=True)
         raise LocalAiError(
             f"Размер файла не совпал: получено {actual / 1048576:.1f} МБ, "
             f"ожидалось {expected / 1048576:.1f} МБ"
