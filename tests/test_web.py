@@ -76,6 +76,16 @@ def test_save_and_mask_keys(client):
     assert "b1gTEST" in page.text
 
 
+def test_settings_tabs(client):
+    login(client)
+    page = client.get("/settings")
+    for tab in ("speech", "ai", "users", "pricing", "system"):
+        assert f'data-settings-tab="{tab}"' in page.text
+    assert 'data-settings-section="speech"' in page.text
+    assert 'data-settings-section="ai"' in page.text
+    assert "settings-tabs" in page.text
+
+
 def test_save_pricing(client):
     page = client.get("/settings")
     token = csrf_from(page.text)

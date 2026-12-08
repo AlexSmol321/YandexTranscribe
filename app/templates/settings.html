@@ -13,8 +13,31 @@
 <div class="alert alert-warn"><strong>Демо-режим.</strong> SECRET_KEY не задан — при перезапуске сессии и сохранённые ключи станут нечитаемыми. Для стенда задайте SECRET_KEY в <code>secrets/demo.env</code>.</div>
 {% endif %}
 
+<nav class="settings-tabs" role="tablist" aria-label="Разделы настроек">
+  <button class="settings-tab active" type="button" role="tab" aria-selected="true"
+          data-settings-tab="speech" data-title="Распознавание"
+          data-desc="Yandex SpeechKit для облака и локальный Whisper для Windows-версии.">Распознавание</button>
+  <button class="settings-tab" type="button" role="tab" aria-selected="false"
+          data-settings-tab="ai" data-title="ИИ-разбор"
+          data-desc="YandexGPT по умолчанию; DeepSeek и локальный llama.cpp — опционально.">ИИ</button>
+  <button class="settings-tab" type="button" role="tab" aria-selected="false"
+          data-settings-tab="users" data-title="Пользователи"
+          data-desc="Кто может входить в сервис и с какой ролью.">Пользователи</button>
+  <button class="settings-tab" type="button" role="tab" aria-selected="false"
+          data-settings-tab="pricing" data-title="Тарифы"
+          data-desc="Цены SpeechKit и ИИ, курс валют — для расчёта расходов.">Тарифы</button>
+  <button class="settings-tab" type="button" role="tab" aria-selected="false"
+          data-settings-tab="system" data-title="Система"
+          data-desc="Версия, диск, журналы и Windows-дистрибутив.">Система</button>
+</nav>
+
+<div class="settings-section-head">
+  <h2 id="settings-section-title">Распознавание</h2>
+  <p id="settings-section-desc">Yandex SpeechKit для облака и локальный Whisper для Windows-версии.</p>
+</div>
+
 <div class="settings-grid">
-  <section class="card settings-card">
+  <section class="card settings-card" data-settings-section="speech">
     <div class="card-head">
       <h2>Yandex SpeechKit</h2>
       {% if configured.yandex %}<span class="badge badge-ok">подключено</span>{% else %}<span class="badge badge-err">не настроено</span>{% endif %}
@@ -55,7 +78,7 @@
     </form>
   </section>
 
-  <section class="card settings-card" id="yandex-ai">
+  <section class="card settings-card" id="yandex-ai" data-settings-section="ai">
     <div class="card-head">
       <h2>YandexGPT</h2>
       {% if ai_provider == 'yandex' and configured.ai %}<span class="badge badge-ok">используется</span>
@@ -107,7 +130,7 @@
     </form>
   </section>
 
-  <section class="card settings-card">
+  <section class="card settings-card" data-settings-section="ai">
     <div class="card-head">
       <h2>DeepSeek</h2>
       {% if configured.deepseek %}<span class="badge badge-ok">подключено</span>{% else %}<span class="badge badge-err">не настроено</span>{% endif %}
@@ -151,7 +174,7 @@
   </section>
 
   {% if local_mode %}
-  <section class="card settings-card settings-wide" id="offline">
+  <section class="card settings-card settings-wide" id="offline" data-settings-section="speech">
     <div class="card-head">
       <h2>Офлайн-распознавание</h2>
       {% if offline.binary %}<span class="badge badge-ok">Whisper готов</span>{% else %}<span class="badge badge-err">движок не найден</span>{% endif %}
@@ -213,7 +236,7 @@
   {% endif %}
 
   {% if local_mode %}
-  <section class="card settings-card settings-wide" id="local-ai">
+  <section class="card settings-card settings-wide" id="local-ai" data-settings-section="ai">
     <div class="card-head">
       <h2>Локальный ИИ</h2>
       {% if local_ai.running %}<span class="badge badge-ok">работает</span>
@@ -261,13 +284,13 @@
           </span>
           <span id="local-ai-pct">{{ local_ai.percent }}%</span>
         </div>
-        <p class="field-hint">Движок ~25 МБ, модель 1,1–2,1 ГБ. Свободно {{ local_ai.free|size }}. Интернет нужен только для скачивания.</p>
+        <p class="field-hint">Движок llama.cpp уже в комплекте, скачивается только модель 1,1–2,1 ГБ. Свободно {{ local_ai.free|size }}. Интернет нужен только для скачивания.</p>
       </div>
     </div>
   </section>
   {% endif %}
 
-  <section class="card settings-card settings-wide">
+  <section class="card settings-card settings-wide" id="users" data-settings-section="users">
     <div class="card-head">
       <h2>Пользователи</h2>
       <span class="muted">{{ users|length }}</span>
@@ -316,7 +339,7 @@
   </section>
 
   {% if not local_mode %}
-  <section class="card settings-card settings-wide" id="windows">
+  <section class="card settings-card settings-wide" id="windows" data-settings-section="system">
     <div class="card-head">
       <h2>Windows-дистрибутив</h2>
       {% if dist %}<span class="badge badge-ok">загружен</span>{% else %}<span class="badge badge-err">нет файла</span>{% endif %}
@@ -346,7 +369,7 @@
 
   {% endif %}
 
-  <section class="card settings-card" id="pricing">
+  <section class="card settings-card settings-wide" id="pricing" data-settings-section="pricing">
     <div class="card-head"><h2>Тарификация</h2><span class="badge badge-soft">учёт затрат</span></div>
     <p class="card-sub">Оплата не подключена. Цены нужны, чтобы видеть расходы в рублях. Значения по умолчанию — официальные тарифы на декабрь 2026.</p>
     <form method="post" action="/settings/pricing">
@@ -374,7 +397,7 @@
     </dl>
   </section>
 
-  <section class="card settings-card">
+  <section class="card settings-card" data-settings-section="system">
     <div class="card-head"><h2>Система</h2></div>
     <dl class="info-list">
       <div><dt>Версия</dt><dd>{{ version }}</dd></div>

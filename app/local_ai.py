@@ -97,7 +97,7 @@ def engine_bin() -> Path | None:
     if env and Path(env).exists():
         return Path(env)
     names = ["llama-server.exe", "llama-server"]
-    for base in (engine_dir(), root() / "llama"):
+    for base in (root() / "llama", engine_dir()):
         for name in names:
             candidate = base / name
             if candidate.exists():

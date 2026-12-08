@@ -545,6 +545,53 @@
   });
 
 
+
+  // ------------------------------------------------------------ вкладки настроек
+  const settingsTabs = $$("[data-settings-tab]");
+  if (settingsTabs.length) {
+    const settingsSections = $$("[data-settings-section]");
+    const sectionTitle = $("#settings-section-title");
+    const sectionDesc = $("#settings-section-desc");
+    const hashMap = {
+      yandex: "speech", offline: "speech",
+      "yandex-ai": "ai", deepseek: "ai", "local-ai": "ai",
+      users: "users", pricing: "pricing",
+      windows: "system", system: "system",
+    };
+    const show = (name, scrollTarget) => {
+      const button = settingsTabs.find((item) => item.dataset.settingsTab === name) || settingsTabs[0];
+      settingsTabs.forEach((item) => {
+        const active = item === button;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      settingsSections.forEach((section) => {
+        section.hidden = section.dataset.settingsSection !== button.dataset.settingsTab;
+      });
+      if (sectionTitle) sectionTitle.textContent = button.dataset.title || button.textContent.trim();
+      if (sectionDesc) sectionDesc.textContent = button.dataset.desc || "";
+      if (scrollTarget) {
+        setTimeout(() => {
+          const target = document.getElementById(scrollTarget);
+          if (target) target.scrollIntoView({ block: "start", behavior: "smooth" });
+        }, 100);
+      }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.replace("#", "");
+    let initial = params.get("tab") || (hash ? hashMap[hash] : "");
+    if (!settingsTabs.some((item) => item.dataset.settingsTab === initial)) initial = "speech";
+    show(initial, hash || null);
+
+    settingsTabs.forEach((button) => {
+      button.addEventListener("click", () => {
+        show(button.dataset.settingsTab, null);
+        window.history.replaceState(null, "", "?tab=" + button.dataset.settingsTab);
+      });
+    });
+  }
+
   // ------------------------------------------------------------ офлайн-модель
   const offlineBox = $("#offline-box");
   if (offlineBox) {

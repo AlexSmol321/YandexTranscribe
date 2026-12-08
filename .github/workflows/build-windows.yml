@@ -51,6 +51,16 @@ jobs:
           if (-not $exe) { throw "whisper-cli.exe not found" }
           Write-Host "whisper-cli: $($exe.FullName)"
 
+      - name: Build llama.cpp (local AI engine)
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch b13070 https://github.com/ggml-org/llama.cpp.git llama-src
+          cmake -S llama-src -B llama-build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DGGML_OPENMP=OFF -DGGML_BACKEND_DL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON
+          cmake --build llama-build --config Release --target llama-server --parallel 4
+          $exe = Get-ChildItem llama-build -Recurse -Filter llama-server.exe | Select-Object -First 1
+          if (-not $exe) { throw "llama-server.exe not found" }
+          Write-Host "llama-server: $($exe.FullName)"
+
       - name: Build with PyInstaller
         run: pyinstaller windows/transcribe.spec --noconfirm --distpath dist --workpath build
 
@@ -74,7 +84,19 @@ jobs:
           }
           & dist\Transcribe\whisper\whisper-cli.exe --help | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "whisper-cli.exe does not run" }
+          $llama = Get-ChildItem llama-build -Recurse -Filter llama-server.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force dist\Transcribe\llama | Out-Null
+          Copy-Item $llama.FullName dist\Transcribe\llama\
+          if (Test-Path dist\Transcribe\llama\llama.dll) { throw "shared llama build slipped into dist" }
+          foreach ($dll in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")) {
+            $src = Join-Path $env:SystemRoot "System32\$dll"
+            if (Test-Path $src) { Copy-Item $src dist\Transcribe\llama\ -Force }
+          }
+          & dist\Transcribe\llama\llama-server.exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "llama-server.exe does not run" }
+
           Get-ChildItem dist\Transcribe\whisper | Select-Object Name, Length
+          Get-ChildItem dist\Transcribe\llama | Select-Object Name, Length
 
           $env:TRANSCRIBE_NO_BROWSER = "1"
           $proc = Start-Process -FilePath "dist\Transcribe\Transcribe.exe" -PassThru `

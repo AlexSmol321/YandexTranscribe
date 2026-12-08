@@ -816,3 +816,45 @@ input[type="file"].input::file-selector-button:hover { background: #f7f8fc; }
 .upload-sample { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 .upload-sample a { font-weight: 600; }
 .sample-line { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+
+
+/* ---------------------------------------------------------------- вкладки настроек */
+.settings-tabs {
+  position: sticky;
+  top: 64px;
+  z-index: 12;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: saturate(180%) blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow-x: auto;
+  box-shadow: 0 6px 20px rgba(16, 24, 40, .05);
+}
+.settings-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 9px 15px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.settings-tab:hover { background: #f2f3f8; color: var(--text); }
+.settings-tab.active { background: var(--accent-weak); color: var(--accent); }
+.settings-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.settings-section-head { margin: 0 2px 14px; }
+.settings-section-head h2 { font-size: 20px; font-weight: 750; }
+.settings-section-head p { color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+[data-settings-section] { scroll-margin-top: 132px; }
+[data-settings-section][hidden] { display: none !important; }
+@media (max-width: 820px) {
+  .settings-tabs { border-radius: 12px; margin-left: -4px; margin-right: -4px; }
+  .settings-tab { padding: 8px 12px; font-size: 13px; }
+}
