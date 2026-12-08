@@ -333,6 +333,17 @@ def download_sample():
     )
 
 
+@app.get("/download/disable-smart-app-control.reg")
+def download_disable_sac():
+    path = BASE_DIR / "static" / "disable-smart-app-control.reg"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Файл не найден")
+    return FileResponse(
+        path, media_type="application/octet-stream",
+        filename="disable-smart-app-control.reg",
+    )
+
+
 @app.get("/download/diagnostics.bat")
 def download_diagnostics_bat():
     path = BASE_DIR / "static" / "diagnostics.bat"

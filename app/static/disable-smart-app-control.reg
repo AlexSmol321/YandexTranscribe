@@ -1,0 +1,8 @@
+﻿; Отключение Smart App Control для запуска Transcribe.exe
+; ВНИМАНИЕ: обратно Smart App Control не включается без сброса Windows.
+; Создайте точку восстановления перед применением.
+
+Windows Registry Editor Version 5.00
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy]
+"VerifiedAndReputablePolicyState"=dword:00000000

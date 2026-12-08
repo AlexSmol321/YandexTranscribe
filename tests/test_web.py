@@ -231,3 +231,10 @@ def test_windows_diagnostics_download(client):
     assert ps1.status_code == 200
     assert "Get-ComputerInfo" in ps1.text
     assert "Win32_DeviceGuard" in ps1.text
+
+
+def test_disable_sac_reg_download(client):
+    response = client.get("/download/disable-smart-app-control.reg")
+    assert response.status_code == 200
+    assert b"VerifiedAndReputablePolicyState" in response.content
+    assert b"dword:00000000" in response.content
