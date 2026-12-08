@@ -66,6 +66,9 @@ jobs:
 
       - name: Smoke test and package
         shell: pwsh
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
           Copy-Item windows/ffmpeg.exe dist/Transcribe/
           Copy-Item windows/ffprobe.exe dist/Transcribe/
@@ -97,6 +100,30 @@ jobs:
 
           Get-ChildItem dist\Transcribe\whisper | Select-Object Name, Length
           Get-ChildItem dist\Transcribe\llama | Select-Object Name, Length
+
+          if ($env:WINDOWS_PFX_BASE64) {
+            $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+            if (-not $signtool) { throw "signtool.exe not found" }
+            $files = @(
+              "dist\Transcribe\Transcribe.exe",
+              "dist\Transcribe\whisper\whisper-cli.exe",
+              "dist\Transcribe\llama\llama-server.exe"
+            )
+            $signArgs = @("sign", "/fd", "SHA256", "/f", $pfx, "/tr", "http://timestamp.digicert.com", "/td", "SHA256")
+            if ($env:WINDOWS_PFX_PASSWORD) { $signArgs += @("/p", $env:WINDOWS_PFX_PASSWORD) }
+            $signArgs += $files
+            & $signtool.FullName @signArgs
+            if ($LASTEXITCODE -ne 0) { throw "signtool sign failed" }
+            & $signtool.FullName verify /pa /all $files
+            if ($LASTEXITCODE -ne 0) { throw "signtool verify failed" }
+            Remove-Item $pfx -Force
+            Write-Host "Windows binaries signed."
+          } else {
+            Write-Host "WINDOWS_PFX_BASE64 is not set; building unsigned."
+          }
 
           $env:TRANSCRIBE_NO_BROWSER = "1"
           $proc = Start-Process -FilePath "dist\Transcribe\Transcribe.exe" -PassThru `

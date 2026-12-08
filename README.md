@@ -52,6 +52,8 @@ ZIP с `Transcribe.exe`, Python, ffmpeg и Whisper Tiny (около 177 МБ): �
 
 Сборка — GitHub Actions на Windows: `gh workflow run build-windows.yml`, артефакт
 `Transcribe-windows`, затем загрузка ZIP в «Настройки → Windows-дистрибутив».
+Подпись Authenticode включается секретами `WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` —
+см. [docs/SIGNING.md](docs/SIGNING.md).
 
 ## Как устроено
 
