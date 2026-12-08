@@ -33,6 +33,14 @@ jobs:
           Copy-Item $bin.FullName windows/ffmpeg.exe
           Copy-Item (Join-Path $bin.DirectoryName "ffprobe.exe") windows/ffprobe.exe
 
+      - name: Download tiny Whisper model
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin" -OutFile windows/ggml-tiny.bin
+          if ((Get-Item windows/ggml-tiny.bin).Length -ne 77691713) { throw "tiny model size mismatch" }
+          $hash = (Get-FileHash windows/ggml-tiny.bin -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21") { throw "tiny model hash mismatch" }
+
       - name: Build whisper.cpp (offline engine)
         shell: pwsh
         run: |
@@ -57,6 +65,8 @@ jobs:
           New-Item -ItemType Directory -Force dist\Transcribe\whisper | Out-Null
           Copy-Item $whisper.FullName dist\Transcribe\whisper\
           Get-ChildItem $whisper.Directory -Filter *.dll -ErrorAction SilentlyContinue | Copy-Item -Destination dist\Transcribe\whisper\
+          New-Item -ItemType Directory -Force dist\Transcribe\whisper\models | Out-Null
+          Copy-Item windows\ggml-tiny.bin dist\Transcribe\whisper\models\
           Copy-Item whisper-src\LICENSE dist\Transcribe\whisper\LICENSE -ErrorAction SilentlyContinue
           foreach ($dll in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")) {
             $src = Join-Path $env:SystemRoot "System32\$dll"

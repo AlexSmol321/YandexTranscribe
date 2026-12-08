@@ -20,8 +20,13 @@
 {% if local_mode and user.role == 'admin' and (not configured.yandex or not configured.deepseek) %}
 <div class="alert alert-warn onboarding">
   <div>
+    {% if stt_provider == 'local' %}
+    <strong>Локальное распознавание включено.</strong>
+    Модель Tiny уже в комплекте — можно загружать запись без ключей. Для облака добавьте ключ Yandex, для ИИ — DeepSeek.
+    {% else %}
     <strong>Первый запуск.</strong>
     Осталось подключить ключи Yandex и DeepSeek — инструкция займёт пару минут.
+    {% endif %}
   </div>
   <div class="onboarding-actions">
     <a class="btn btn-primary btn-sm" href="/guide">Открыть инструкцию</a>

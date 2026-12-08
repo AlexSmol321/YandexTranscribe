@@ -104,7 +104,7 @@
       <h2>Офлайн-распознавание</h2>
       {% if offline.binary %}<span class="badge badge-ok">Whisper готов</span>{% else %}<span class="badge badge-err">движок не найден</span>{% endif %}
     </div>
-    <p class="card-sub">Локальный Whisper работает на CPU ноутбука: без интернета и без оплаты. Модель скачивается один раз, после чего можно отключить сеть.</p>
+    <p class="card-sub">Локальный Whisper работает на CPU ноутбука: без интернета и без оплаты. Модель Tiny (75 МБ) уже в комплекте — можно расшифровывать сразу. Остальные модели скачиваются один раз.</p>
 
     <div class="offline-grid">
       <form method="post" action="/settings/offline">
@@ -123,7 +123,7 @@
             <option value="{{ key }}" {% if key == local_model %}selected{% endif %}>{{ info.label }}{% if key in offline.installed %} · скачана{% endif %}</option>
             {% endfor %}
           </select>
-          <span class="field-hint">Base — быстро, Small — баланс, Medium — точнее, но заметно медленнее на CPU.</span>
+          <span class="field-hint">Tiny уже в комплекте; Base — быстро, Small — баланс, Medium — точнее, но заметно медленнее на CPU.</span>
         </label>
         <details class="row-details">
           <summary>Источник моделей (если Hugging Face недоступен)</summary>
@@ -149,11 +149,11 @@
         </div>
         <div class="offline-actions">
           <button class="btn btn-primary" type="button" data-offline-download {% if not offline.binary %}disabled{% endif %}>Скачать и включить</button>
-          <span class="field-hint">Свободно {{ offline.free|size }}. Модель займёт от 142 МБ до 1,5 ГБ.</span>
+          <span class="field-hint">Свободно {{ offline.free|size }}. Tiny уже стоит, остальные модели — от 142 МБ до 1,5 ГБ.</span>
         </div>
         <p class="field-hint" style="margin-top:10px">
-          После загрузки движок переключится на Whisper автоматически. Ключ Yandex в этом режиме не нужен.
-          Полностью офлайн с ИИ: установите Ollama и укажите в DeepSeek адрес <code>http://127.0.0.1:11434/v1</code>.
+          После загрузки движок переключится на Whisper автоматически, ключ Yandex не нужен.
+          Локальный ИИ настраивается ниже, в разделе «Локальный ИИ».
         </p>
       </div>
     </div>

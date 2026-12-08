@@ -19,6 +19,11 @@ from .config import Config
 from .net import urlopen as net_urlopen
 
 MODELS: dict[str, dict] = {
+    "tiny": {
+        "file": "ggml-tiny.bin",
+        "size": 77_691_713,
+        "label": "Tiny · 75 МБ · уже в комплекте",
+    },
     "base": {
         "file": "ggml-base.bin",
         "size": 147_951_465,
@@ -59,6 +64,18 @@ _lock = threading.Lock()
 _thread: threading.Thread | None = None
 
 
+def app_root() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[1]
+
+
+def bundled_model_path(name: str) -> Path:
+    if name not in MODELS:
+        raise OfflineError("Неизвестная модель")
+    return app_root() / "whisper" / "models" / MODELS[name]["file"]
+
+
 def offline_dir() -> Path:
     return Config.DATA_DIR / "offline"
 
@@ -70,7 +87,13 @@ def models_dir() -> Path:
 def model_path(name: str) -> Path:
     if name not in MODELS:
         raise OfflineError("Неизвестная модель")
-    return models_dir() / MODELS[name]["file"]
+    target = models_dir() / MODELS[name]["file"]
+    if target.exists():
+        return target
+    bundled = bundled_model_path(name)
+    if bundled.exists():
+        return bundled
+    return target
 
 
 def model_ready(name: str) -> bool:

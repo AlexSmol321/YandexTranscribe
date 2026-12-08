@@ -348,6 +348,7 @@ def index(request: Request):
             stats=jobs.stats(own_only),
             max_mb=Config.MAX_FILE_MB,
             is_admin=user["role"] == "admin",
+            stt_provider=get_setting("stt_provider") or "yandex",
         ),
     )
 

@@ -15,3 +15,9 @@ __pycache__/
 
 # локальный конфиг docker buildx
 .docker/
+
+# модель, которую CI кладёт в Windows-сборку
+windows/ggml-tiny.bin
+
+# локальные тестовые движки/модели
+whisper/

@@ -119,6 +119,8 @@ def main() -> int:
         sys.path.insert(0, str(root))
     data = data_dir(root)
     first_run = not (data / "app.db").exists()
+    if first_run:
+        os.environ["TRANSCRIBE_FIRST_RUN"] = "1"
     os.environ["DATA_DIR"] = str(data)
     os.environ.setdefault("SECRET_KEY", ensure_secret(data))
     os.environ.setdefault("ADMIN_LOGIN", "demo")

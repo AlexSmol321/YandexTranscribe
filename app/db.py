@@ -1,6 +1,7 @@
 """SQLite: схема, подключение, стартовые данные."""
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -147,3 +148,10 @@ def init_db() -> None:
             "INSERT INTO users (login, password_hash, role, created_at) VALUES (?, ?, 'admin', ?)",
             (Config.ADMIN_LOGIN, hash_password(Config.ADMIN_PASSWORD), utcnow()),
         )
+
+    if os.environ.get("TRANSCRIBE_FIRST_RUN") == "1":
+        from . import offline
+        from .settings_store import get_setting, set_setting
+        if offline.model_ready("tiny") and not get_setting("yandex_api_key"):
+            set_setting("stt_provider", "local")
+            set_setting("local_model", "tiny")
