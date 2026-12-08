@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .config import Config
+from .net import urlopen as net_urlopen
 
 ENGINE_URL = (
     "https://github.com/ggml-org/llama.cpp/releases/download/b13070/"
@@ -254,7 +255,7 @@ def _fetch(url: str, dest: Path, expected: int, phase: str, model: str) -> None:
         _state.update({"state": "downloading", "phase": phase, "model": model,
                        "received": existing, "total": expected})
     request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=90) as response:
+    with net_urlopen(request, timeout=90) as response:
         resumed = existing and response.status == 206
         mode = "ab" if resumed else "wb"
         received = existing if resumed else 0

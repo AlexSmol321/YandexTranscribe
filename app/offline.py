@@ -16,6 +16,7 @@ import urllib.request
 from pathlib import Path
 
 from .config import Config
+from .net import urlopen as net_urlopen
 
 MODELS: dict[str, dict] = {
     "base": {
@@ -189,7 +190,7 @@ def _download(model: str, base_url: str) -> None:
             headers["Range"] = f"bytes={existing}-"
         url = base_url.rstrip("/") + "/" + MODELS[model]["file"]
         request = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(request, timeout=90) as response:
+        with net_urlopen(request, timeout=90) as response:
             resumed = existing and response.status == 206
             mode = "ab" if resumed else "wb"
             received = existing if resumed else 0

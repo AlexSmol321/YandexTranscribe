@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 
 from .config import Config
+from .net import urlopen as net_urlopen
 
 MODEL_PRESETS = ["deepseek-flash", "deepseek-v4-pro"]
 
@@ -86,7 +87,7 @@ def _request(url: str, key: str, payload: dict | None, timeout: int, method: str
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with net_urlopen(request, timeout=timeout) as response:
             return response.status, json.loads(response.read().decode("utf-8", "replace") or "{}")
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")

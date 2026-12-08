@@ -10,8 +10,9 @@ datas = [
     (os.path.join(ROOT, "app", "static"), "app/static"),
 ]
 datas += collect_data_files("tzdata")
+datas += collect_data_files("certifi")
 
-hiddenimports = collect_submodules("uvicorn") + collect_submodules("app") + ["tzdata"]
+hiddenimports = collect_submodules("uvicorn") + collect_submodules("app") + ["tzdata", "certifi"]
 
 a = Analysis(
     [os.path.join(ROOT, "windows", "launcher.py")],

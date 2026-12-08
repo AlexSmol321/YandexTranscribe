@@ -34,6 +34,18 @@ def writable(path: Path) -> bool:
         return False
 
 
+def configure_ca() -> None:
+    """Подсказать Python встроенный CA-бандл certifi (нужно на Windows)."""
+    try:
+        import certifi
+        bundle = Path(certifi.where())
+        if bundle.exists():
+            os.environ["SSL_CERT_FILE"] = str(bundle)
+            os.environ["REQUESTS_CA_BUNDLE"] = str(bundle)
+    except Exception:  # noqa: BLE001 — на Linux/macOS есть системные сертификаты
+        pass
+
+
 def data_dir(root: Path) -> Path:
     portable = root / "data"
     if writable(portable):
@@ -114,6 +126,7 @@ def main() -> int:
     os.environ.setdefault("APP_TZ", "Europe/Moscow")
     os.environ.setdefault("PYTHONUTF8", "1")
     os.environ["TRANSCRIBE_LOCAL"] = "1"
+    configure_ca()
 
     ffmpeg = root / "ffmpeg.exe"
     ffprobe = root / "ffprobe.exe"

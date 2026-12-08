@@ -19,6 +19,7 @@ from pathlib import Path
 
 from . import media
 from .config import Config
+from .net import urlopen as net_urlopen
 
 STT_HOST = "https://stt.api.cloud.yandex.net"
 OPERATION_HOST = "https://operation.api.cloud.yandex.net"
@@ -52,7 +53,7 @@ def _request(url: str, key: str, auth_type: str, payload: dict | None = None,
         headers={**_headers(key, auth_type, folder_id), "Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with net_urlopen(request, timeout=timeout) as response:
             body = response.read().decode("utf-8", "replace")
             try:
                 return response.status, json.loads(body or "{}")
@@ -345,7 +346,7 @@ def _get_stream(url: str, key: str, auth_type: str, folder_id: str = "",
                 timeout: int = 180) -> list[dict]:
     request = urllib.request.Request(url, headers=_headers(key, auth_type, folder_id), method="GET")
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with net_urlopen(request, timeout=timeout) as response:
             return _stream_objects(response.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")

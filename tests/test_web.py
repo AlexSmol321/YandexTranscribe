@@ -194,3 +194,13 @@ def test_local_ai_status_api(client):
     assert "installed" in payload
     assert "models" in payload
     assert payload["configured"] is False
+
+
+def test_ssl_context_uses_bundle():
+    import ssl
+
+    from app.net import ssl_context
+
+    context = ssl_context()
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
