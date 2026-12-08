@@ -221,3 +221,13 @@ def test_sample_recording_download(client):
     assert response.status_code == 200
     assert response.headers["content-type"] == "audio/mp4"
     assert len(response.content) > 100_000
+
+
+def test_windows_diagnostics_download(client):
+    bat = client.get("/download/diagnostics.bat")
+    assert bat.status_code == 200
+    assert b"powershell" in bat.content
+    ps1 = client.get("/download/diagnostics.ps1")
+    assert ps1.status_code == 200
+    assert "Get-ComputerInfo" in ps1.text
+    assert "Win32_DeviceGuard" in ps1.text

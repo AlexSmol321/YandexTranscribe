@@ -858,3 +858,23 @@ input[type="file"].input::file-selector-button:hover { background: #f7f8fc; }
   .settings-tabs { border-radius: 12px; margin-left: -4px; margin-right: -4px; }
   .settings-tab { padding: 8px 12px; font-size: 13px; }
 }
+
+
+/* ---------------------------------------------------------------- диагностика */
+.diagnostics-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 18px 0 4px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.diagnostics-box strong { display: block; font-size: 14px; margin-bottom: 3px; }
+.diagnostics-box span { color: var(--muted); font-size: 13px; }
+.diagnostics-box .btn { flex: none; }
+@media (max-width: 620px) {
+  .diagnostics-box { align-items: flex-start; flex-direction: column; }
+}

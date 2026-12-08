@@ -333,6 +333,22 @@ def download_sample():
     )
 
 
+@app.get("/download/diagnostics.bat")
+def download_diagnostics_bat():
+    path = BASE_DIR / "static" / "diagnostics.bat"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Диагностика не найдена")
+    return FileResponse(path, media_type="application/octet-stream", filename="Transcribe-diagnostics.bat")
+
+
+@app.get("/download/diagnostics.ps1")
+def download_diagnostics_ps1():
+    path = BASE_DIR / "static" / "diagnostics.ps1"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Диагностика не найдена")
+    return FileResponse(path, media_type="text/plain; charset=utf-8", filename="Transcribe-diagnostics.ps1")
+
+
 @app.get("/download/windows")
 def download_windows():
     info = dist_info()
